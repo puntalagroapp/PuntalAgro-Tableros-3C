@@ -352,7 +352,8 @@ var IMP = (function(){
       var F = G[r], nombre = txt(F[cLote]);
       if(!nombre) continue;
       // Debajo del padrón la hoja tiene totales y cuadros resumen: ahí termina la lista.
-      if(norm(nombre)==='total' || norm(nombre)==='totales') break;
+      // "Total", "Totales" o "Total campo" (Plan de La Rinconada: debajo sigue la tabla de cultivos).
+      if(/^totale?s?( |$)/.test(norm(nombre))) break;
       var campo = txt(F[cCampo]);
       if(!campo){ aviso(res.avisos,'warn','Plan de uso','Fila '+(r+1)+': el lote "'+nombre+'" no tiene campo; no se importa.'); continue; }
       var amb = cAmb>=0 ? txt(F[cAmb]) : '';
@@ -382,13 +383,25 @@ var IMP = (function(){
     // Catálogos de la hoja Altas: cultivos (sigla, actividad) y ambientes.
     var wa = hoja(wb,'Altas');
     if(wa){
-      var A = grilla(wa), ha2 = filaCon(A, ['Cultivos']);
+      // Encabezado: "Cultivos" (Don Eduardo) o "Cultivos Agrícolas" + "Recursos forrajeros"
+      // en tablas una al lado de la otra (La Rinconada); cada tabla es Nombre | Sigla | Actividad | Producto.
+      var A = grilla(wa), ha2 = -1, bloques = [];
+      for(var rh=0; rh<Math.min(A.length,40) && ha2<0; rh++){
+        for(var ch=0; ch<A[rh].length; ch++){ var e = norm(A[rh][ch]); if(e.indexOf('cultivos')===0 || e==='recursos forrajeros') bloques.push(ch); }
+        if(bloques.length) ha2 = rh;
+      }
       if(ha2>=0){
-        var cC = col(A[ha2],'Cultivos'), cAm = col(A[ha2],'Ambiente');
+        var cAm = col(A[ha2],'Ambiente'), cAmS = cAm>=0 ? col(A[ha2],'Sigla',cAm+1) : -1, cAmD = cAm>=0 ? colEmpieza(A[ha2],'Descrip') : -1;
+        if(cAmS<0) cAmS = cAm+1;
+        if(cAmD<cAm) cAmD = cAmS+1;
         for(var ra=ha2+1; ra<A.length; ra++){
-          var nom = txt(A[ra][cC]), sig = txt(A[ra][cC+1]);
-          if(nom && sig) res.cultivos.push({ nombre:nom, sigla:sig, actividad:txt(A[ra][cC+2]).toUpperCase(), producto:txt(A[ra][cC+3]) });
-          if(cAm>=0){ var an=txt(A[ra][cAm]), asg=txt(A[ra][cAm+1]); if(an && asg) res.ambientes.push({ sigla:asg, nombre:an, descripcion:txt(A[ra][cAm+2]) }); }
+          for(var bq=0; bq<bloques.length; bq++){
+            var cC = bloques[bq], nom = txt(A[ra][cC]), sig = txt(A[ra][cC+1]);
+            if(nom && sig) res.cultivos.push({ nombre:nom, sigla:sig, actividad:txt(A[ra][cC+2]).toUpperCase(), producto:txt(A[ra][cC+3]) });
+          }
+          if(cAm>=0){ var an=txt(A[ra][cAm]), asg=txt(A[ra][cAmS]);
+            if(norm(asg)==='sigla') cAm = -1; // otro cuadro debajo (La Rinconada: Actividad AGR/GAN): ahí terminan los ambientes
+            else if(an && asg) res.ambientes.push({ sigla:asg, nombre:an, descripcion:txt(A[ra][cAmD]) }); }
         }
       }
     }
