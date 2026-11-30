@@ -56,10 +56,11 @@ app.use(cors({
   }
 }));
 // La carga desde Excel manda la campaña entera de una vez (OT, movimientos) y el
-// mapa de un campo (KML) trae miles de vértices: esas rutas aceptan más que el resto.
+// mapa de un campo (KML) trae miles de vértices, y la importación de lluvias trae años
+// de registros diarios: esas rutas aceptan más que el resto.
 const jsonChico = express.json({ limit: '2mb' });
 const jsonGrande = express.json({ limit: '40mb' });
-app.use((req, res, next) => ((req.path.indexOf('/api/carga-excel/') === 0 || req.path === '/api/lotes-geo') ? jsonGrande : jsonChico)(req, res, next));
+app.use((req, res, next) => ((req.path.indexOf('/api/carga-excel/') === 0 || req.path === '/api/lotes-geo' || req.path === '/api/lluvias/registros') ? jsonGrande : jsonChico)(req, res, next));
 
 // ── RATE LIMITING (en memoria, login) ───────────────────────────────────────
 const _loginRateMap = new Map();
@@ -3989,4 +3990,230 @@ app.delete('/api/calendario-actividades/hechas/:anioMes/:tareaId', async (req, r
 
 // ─────────────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 8080;
+// ─────────────────────────────────────────────────────────────────────────────
+// REGISTRO DE LLUVIAS Y NAPA (lluvias_napa.html, migración 026)
+// Niveles (los mismos guards del tablero): ver lee; cargar registra lluvias/napa,
+// crea y edita pluviómetros (también los de la empresa, sin campo) y períodos
+// fuera de servicio; administrar borra pluviómetros y períodos. Un pluviómetro
+// sin campo lo ve toda la empresa; con campo, solo quien tiene ese campo.
+// ─────────────────────────────────────────────────────────────────────────────
+const LLUV_HERR = 'lluvias_napa';
+const LLUV_MM_MAX = 400, LLUV_NAPA_MAX = 4;
+const LLUV_SQL_PUNTO = `SELECT id, empresa_id AS "empresaId", campo_id AS "campoId", nombre, localidad, ref, napa,
+       lat, lng, to_char(desde,'YYYY-MM-DD') AS desde, umbral::float AS umbral, obs, activo
+  FROM pluviometros`;
+
+async function permisoLluvias(req, res, empresaId, nivel) {
+  const sesion = await obtenerSesion(req);
+  if (!sesion) { res.status(401).json({ error: 'No autenticado' }); return null; }
+  if (!empresaId) { res.status(400).json({ error: 'Falta empresaId' }); return null; }
+  const permiso = await permisoDeSesion(sesion, empresaId);
+  if (!permiso) { res.status(403).json({ error: 'Sin acceso a esta empresa' }); return null; }
+  if (!puedeEnHerramienta(permiso, LLUV_HERR, 'ver')) { res.status(403).json({ error: 'Tu usuario no tiene acceso al Registro de Lluvias y Napa' }); return null; }
+  if (!puedeEnHerramienta(permiso, LLUV_HERR, nivel)) {
+    res.status(403).json({ error: nivel === 'administrar' ? 'Esta acción requiere permiso de administrar.' : 'Tu usuario tiene permiso solo de consulta.' });
+    return null;
+  }
+  return permiso;
+}
+function lluvFecha(f) { return typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && !isNaN(Date.parse(f)); }
+function lluvNum(v) { if (v === null || v === undefined || v === '') return null; const n = Number(v); return isFinite(n) ? n : NaN; }
+// Pluviómetros de la empresa que el usuario puede tocar, por id.
+async function lluvPuntosDe(db, permiso, empresaId, ids) {
+  const r = await db.query('SELECT id, campo_id FROM pluviometros WHERE empresa_id = $1 AND id = ANY($2)', [empresaId, ids]);
+  const out = {};
+  for (const p of r.rows) if (campoHabilitado(permiso, p.campo_id)) out[p.id] = p;
+  return out;
+}
+
+app.get('/api/lluvias', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'ver');
+    if (!permiso) return;
+    const ps = (await pool.query(LLUV_SQL_PUNTO + ' WHERE empresa_id = $1 ORDER BY id', [empresaId])).rows
+      .filter(p => campoHabilitado(permiso, p.campoId));
+    const ids = ps.map(p => p.id);
+    const regs = ids.length ? (await pool.query(
+      `SELECT pluviometro_id AS "puntoId", to_char(fecha,'YYYY-MM-DD') AS fecha, mm::float AS mm, napa::float AS napa, obs, adversidades
+         FROM lluvia_registros WHERE pluviometro_id = ANY($1) ORDER BY pluviometro_id, fecha`, [ids])).rows : [];
+    const fs = ids.length ? (await pool.query(
+      `SELECT id, pluviometro_id AS "puntoId", to_char(desde,'YYYY-MM-DD') AS desde, to_char(hasta,'YYYY-MM-DD') AS hasta, motivo
+         FROM pluviometros_fuera_servicio WHERE pluviometro_id = ANY($1) ORDER BY desde`, [ids])).rows : [];
+    res.json({
+      puntos: ps,
+      registros: regs,
+      fueraServicio: fs.map(x => Object.assign(x, { empresaId }))
+    });
+  } catch (err) {
+    console.error('/api/lluvias GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Alta o edición (upsert por id) de un pluviómetro.
+app.put('/api/lluvias/pluviometros', async (req, res) => {
+  try {
+    const p = req.body || {};
+    const empresaId = p.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const nombre = String(p.nombre || '').trim();
+    if (!nombre) return res.status(400).json({ error: 'El nombre del pluviómetro es obligatorio.' });
+    const campoId = p.campoId || null;
+    if (campoId) {
+      const c = await pool.query('SELECT 1 FROM campos WHERE id = $1 AND empresa_id = $2', [campoId, empresaId]);
+      if (!c.rows.length) return res.status(400).json({ error: 'El campo no es de esta empresa.' });
+      if (!campoHabilitado(permiso, campoId)) return res.status(403).json({ error: 'Tu usuario no tiene habilitado ese campo.' });
+    }
+    const lat = lluvNum(p.lat), lng = lluvNum(p.lng), umbral = lluvNum(p.umbral);
+    if (Number.isNaN(lat) || Number.isNaN(lng) || Number.isNaN(umbral)) return res.status(400).json({ error: 'Coordenadas o umbral inválidos.' });
+    if ((lat === null) !== (lng === null)) return res.status(400).json({ error: 'Faltan la latitud o la longitud.' });
+    if (umbral !== null && (umbral < 0 || umbral > LLUV_NAPA_MAX)) return res.status(400).json({ error: 'El umbral de napa tiene que estar entre 0 y ' + LLUV_NAPA_MAX + ' m.' });
+    if (p.desde && !lluvFecha(p.desde)) return res.status(400).json({ error: 'Fecha de inicio inválida.' });
+    const id = p.id || ('plu_' + crypto.randomBytes(6).toString('hex'));
+    let ref = typeof p.ref === 'string' ? p.ref : '';
+    if (ref === 'pv:' + id) ref = '';   // un pluviómetro no puede ser su propia referencia
+
+    if (p.id) {
+      const ex = await pool.query('SELECT empresa_id, campo_id FROM pluviometros WHERE id = $1', [p.id]);
+      if (ex.rows.length) {
+        if (ex.rows[0].empresa_id !== empresaId) return res.status(404).json({ error: 'Pluviómetro no encontrado' });
+        if (!campoHabilitado(permiso, ex.rows[0].campo_id)) return res.status(403).json({ error: 'Tu usuario no tiene habilitado el campo de este pluviómetro.' });
+      }
+    }
+    await pool.query(
+      `INSERT INTO pluviometros (id, empresa_id, campo_id, nombre, localidad, ref, napa, lat, lng, desde, umbral, obs, activo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       ON CONFLICT (id) DO UPDATE SET campo_id=EXCLUDED.campo_id, nombre=EXCLUDED.nombre, localidad=EXCLUDED.localidad,
+         ref=EXCLUDED.ref, napa=EXCLUDED.napa, lat=EXCLUDED.lat, lng=EXCLUDED.lng, desde=EXCLUDED.desde,
+         umbral=EXCLUDED.umbral, obs=EXCLUDED.obs, activo=EXCLUDED.activo`,
+      [id, empresaId, campoId, nombre, String(p.localidad || '').trim(), ref, !!p.napa, lat, lng,
+       p.desde || null, umbral, String(p.obs || ''), p.activo !== false]
+    );
+    const r = await pool.query(LLUV_SQL_PUNTO + ' WHERE id = $1', [id]);
+    res.json(r.rows[0]);
+  } catch (err) {
+    console.error('/api/lluvias/pluviometros PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.delete('/api/lluvias/pluviometros/:id', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'administrar');
+    if (!permiso) return;
+    const ok = await lluvPuntosDe(pool, permiso, empresaId, [req.params.id]);
+    if (!ok[req.params.id]) return res.status(404).json({ error: 'Pluviómetro no encontrado' });
+    await pool.query('DELETE FROM pluviometros WHERE id = $1', [req.params.id]);  // registros y FS caen en cascada
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('/api/lluvias/pluviometros DELETE error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guardado en tanda (planilla del mes, carga del día, importación de Excel), en una
+// transacción: o se guarda todo o nada. cambios = [{puntoId, fecha, mm, napa, obs,
+// adversidades} | {puntoId, fecha, borrar:true}].
+app.post('/api/lluvias/registros', async (req, res) => {
+  const b = req.body || {};
+  const empresaId = b.empresaId;
+  const cambios = Array.isArray(b.cambios) ? b.cambios : null;
+  let client = null;
+  try {
+    const permiso = await permisoLluvias(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    if (!cambios || !cambios.length) return res.status(400).json({ error: 'No hay cambios para guardar.' });
+    if (cambios.length > 50000) return res.status(400).json({ error: 'Demasiados registros en una sola carga.' });
+    const hoy = new Date().toISOString().slice(0, 10);
+    const ids = Array.from(new Set(cambios.map(c => c && c.puntoId)));
+    const ok = await lluvPuntosDe(pool, permiso, empresaId, ids);
+    for (const c of cambios) {
+      if (!c || !ok[c.puntoId]) return res.status(403).json({ error: 'Hay registros de pluviómetros que no son de esta empresa o de tus campos.' });
+      if (!lluvFecha(c.fecha)) return res.status(400).json({ error: 'Fecha inválida: ' + c.fecha });
+      if (c.borrar) continue;
+      if (c.fecha > hoy) return res.status(400).json({ error: 'No se pueden cargar fechas futuras (' + c.fecha + ').' });
+      c.mm = lluvNum(c.mm); c.napa = lluvNum(c.napa);
+      if (Number.isNaN(c.mm) || (c.mm !== null && (c.mm < 0 || c.mm > LLUV_MM_MAX))) return res.status(400).json({ error: 'Lluvia fuera de rango el ' + c.fecha + ' (0 a ' + LLUV_MM_MAX + ' mm).' });
+      if (Number.isNaN(c.napa) || (c.napa !== null && (c.napa < 0 || c.napa > LLUV_NAPA_MAX))) return res.status(400).json({ error: 'Napa fuera de rango el ' + c.fecha + ' (0 a ' + LLUV_NAPA_MAX + ' m).' });
+      if (c.adversidades !== undefined && !Array.isArray(c.adversidades)) return res.status(400).json({ error: 'Adversidades inválidas.' });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    // Si el mismo día viene repetido en la tanda, vale el último.
+    const ultimo = {};
+    for (const c of cambios) ultimo[c.puntoId + '|' + c.fecha] = c;
+    const borrar = [], poner = [];
+    for (const k in ultimo) {
+      const c = ultimo[k];
+      if (c.borrar) borrar.push({ p: c.puntoId, f: c.fecha });
+      else poner.push({ p: c.puntoId, f: c.fecha, mm: c.mm, napa: c.napa, obs: String(c.obs || ''), adv: (c.adversidades || []).map(String) });
+    }
+    if (borrar.length) await client.query(
+      `DELETE FROM lluvia_registros r USING jsonb_to_recordset($1::jsonb) AS x(p text, f date)
+        WHERE r.pluviometro_id = x.p AND r.fecha = x.f`, [JSON.stringify(borrar)]);
+    if (poner.length) await client.query(
+      `INSERT INTO lluvia_registros (pluviometro_id, fecha, mm, napa, obs, adversidades)
+       SELECT x.p, x.f, x.mm, x.napa, x.obs, ARRAY(SELECT jsonb_array_elements_text(x.adv))
+         FROM jsonb_to_recordset($1::jsonb) AS x(p text, f date, mm numeric, napa numeric, obs text, adv jsonb)
+       ON CONFLICT (pluviometro_id, fecha) DO UPDATE SET mm=EXCLUDED.mm, napa=EXCLUDED.napa, obs=EXCLUDED.obs, adversidades=EXCLUDED.adversidades`,
+      [JSON.stringify(poner)]);
+    await client.query('COMMIT');
+    res.json({ ok: true, n: cambios.length });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    console.error('/api/lluvias/registros POST error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// Alta o edición (upsert por id) de un período fuera de servicio.
+app.put('/api/lluvias/fuera-servicio', async (req, res) => {
+  try {
+    const x = req.body || {};
+    const empresaId = x.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const ok = await lluvPuntosDe(pool, permiso, empresaId, [x.puntoId]);
+    if (!ok[x.puntoId]) return res.status(404).json({ error: 'Pluviómetro no encontrado' });
+    if (!lluvFecha(x.desde)) return res.status(400).json({ error: 'La fecha desde es obligatoria.' });
+    if (x.hasta && !lluvFecha(x.hasta)) return res.status(400).json({ error: 'Fecha hasta inválida.' });
+    if (x.hasta && x.hasta < x.desde) return res.status(400).json({ error: 'La fecha hasta no puede ser anterior a la fecha desde.' });
+    const id = x.id || ('fs_' + crypto.randomBytes(6).toString('hex'));
+    if (x.id) {
+      const ex = await pool.query('SELECT pluviometro_id FROM pluviometros_fuera_servicio WHERE id = $1', [x.id]);
+      if (ex.rows.length && ex.rows[0].pluviometro_id !== x.puntoId) return res.status(400).json({ error: 'El período es de otro pluviómetro.' });
+    }
+    await pool.query(
+      `INSERT INTO pluviometros_fuera_servicio (id, pluviometro_id, desde, hasta, motivo) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (id) DO UPDATE SET desde=EXCLUDED.desde, hasta=EXCLUDED.hasta, motivo=EXCLUDED.motivo`,
+      [id, x.puntoId, x.desde, x.hasta || null, String(x.motivo || '')]
+    );
+    res.json({ id, empresaId, puntoId: x.puntoId, desde: x.desde, hasta: x.hasta || null, motivo: String(x.motivo || '') });
+  } catch (err) {
+    console.error('/api/lluvias/fuera-servicio PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.delete('/api/lluvias/fuera-servicio/:id', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'administrar');
+    if (!permiso) return;
+    const ex = await pool.query('SELECT pluviometro_id FROM pluviometros_fuera_servicio WHERE id = $1', [req.params.id]);
+    const ok = ex.rows.length ? await lluvPuntosDe(pool, permiso, empresaId, [ex.rows[0].pluviometro_id]) : {};
+    if (!ex.rows.length || !ok[ex.rows[0].pluviometro_id]) return res.status(404).json({ error: 'Período no encontrado' });
+    await pool.query('DELETE FROM pluviometros_fuera_servicio WHERE id = $1', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('/api/lluvias/fuera-servicio DELETE error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 app.listen(PORT, () => console.log(`PA API lista en puerto ${PORT}`));
