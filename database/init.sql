@@ -314,6 +314,45 @@ CREATE TABLE cliente_herramientas (
     PRIMARY KEY (cliente_id, herramienta_id)
 );
 
+-- Registro de Lluvias y Napa (migración 026)
+CREATE TABLE pluviometros (
+    id          TEXT PRIMARY KEY,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campo_id    TEXT REFERENCES campos(id) ON DELETE SET NULL,  -- NULL = de la empresa
+    nombre      TEXT NOT NULL,
+    localidad   TEXT NOT NULL DEFAULT '',
+    ref         TEXT NOT NULL DEFAULT '',
+    napa        BOOLEAN NOT NULL DEFAULT false,
+    lat         DOUBLE PRECISION,
+    lng         DOUBLE PRECISION,
+    desde       DATE,
+    umbral      NUMERIC CHECK (umbral IS NULL OR umbral BETWEEN 0 AND 4),
+    obs         TEXT NOT NULL DEFAULT '',
+    activo      BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX idx_pluviometros_empresa ON pluviometros(empresa_id);
+
+CREATE TABLE lluvia_registros (
+    pluviometro_id TEXT NOT NULL REFERENCES pluviometros(id) ON DELETE CASCADE,
+    fecha          DATE NOT NULL,
+    mm             NUMERIC CHECK (mm IS NULL OR mm BETWEEN 0 AND 400),
+    napa           NUMERIC CHECK (napa IS NULL OR napa BETWEEN 0 AND 4),
+    obs            TEXT NOT NULL DEFAULT '',
+    adversidades   TEXT[] NOT NULL DEFAULT '{}',
+    PRIMARY KEY (pluviometro_id, fecha)
+);
+
+CREATE TABLE pluviometros_fuera_servicio (
+    id             TEXT PRIMARY KEY,
+    pluviometro_id TEXT NOT NULL REFERENCES pluviometros(id) ON DELETE CASCADE,
+    desde          DATE NOT NULL,
+    hasta          DATE,
+    motivo         TEXT NOT NULL DEFAULT '',
+    CHECK (hasta IS NULL OR hasta >= desde)
+);
+CREATE INDEX idx_pluv_fs_pluviometro ON pluviometros_fuera_servicio(pluviometro_id);
+
+
 -- Locking pesimista de registros: evita que dos usuarios de la MISMA empresa
 -- pisen el mismo registro editando a la vez (concurrencia entre empresas
 -- distintas ya está resuelta por el aislamiento fila-por-fila del resto del
@@ -1045,6 +1084,7 @@ INSERT INTO herramientas (id, nombre, descripcion, tipo, url, dominio, asignable
     ('Fitosanitarios',     'Fitosanitarios',                  'Registro y auditoría de aplicaciones fitosanitarias', 'propia',  'Fitosanitarios.html',     'Operativo',    true),
     ('exist_prod_ganadera','Existencia y Producción Ganadera','Existencias de hacienda por negocio, rodeo y categoría. Movimientos, conciliación de stock y seguimiento de cabezas y kilos.', 'propia', 'exist_prod_ganadera.html', 'Ganadería', true),
     ('tablero_financiero', 'Plan y Seguimiento Financiero',  'Presupuesto financiero de la empresa y seguimiento de lo real contra lo planificado: ingresos, egresos y saldos por período.', 'propia', 'tablero_financiero.html', 'Finanzas', true),
+    ('lluvias_napa',       'Registro de Lluvias y Napa',     'Registro diario por pluviómetro de lluvia, profundidad de napa freática y adversidades (helada, granizo, viento). Acumulados por ventana y campaña, y comparación con el histórico de la zona.', 'propia', 'lluvias_napa.html', 'Clima', true),
     ('maestros',           'Maestros / Padrones',            'Catálogos base que consumen los demás módulos: proveedores y clientes, choferes, depósitos y acopios, labores, cultivos, especies y unidades.', 'propia', 'maestros.html', 'Configuración', true);
 
 -- Herramientas externas (calculadoras, informes en PDF, sitios externos —
