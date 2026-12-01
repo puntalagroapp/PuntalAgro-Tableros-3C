@@ -103,6 +103,14 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
   } catch (e) {}
 })();
 
+// Venía de una página cuya sesión venció (24 h desde el ingreso o 2 h sin uso).
+if (/[?&]vencida=1/.test(location.search)) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var e = document.getElementById('err');
+    if (e) e.textContent = 'Tu sesión venció por inactividad o por tiempo. Volvé a ingresar.';
+  });
+}
+
 var _PA_AK = 'PA_e5f208d00ad24d859032f68d253f06ac8ca3408eb6ebf4310eb5d3a94b5dbed0';
 
 var OJO_ABIERTO = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
