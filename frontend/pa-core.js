@@ -138,6 +138,12 @@
       if (xhr.readyState !== 4) return;
       // guardia-sesion.js: mostrar la página cuando /api/context confirma la sesión.
       if (ruta.indexOf('/api/context') === 0 && xhr.status !== 401 && global.paSesionValidada) global.paSesionValidada();
+      // Sesión vencida (24 h o 2 h sin uso, ver server.js): al login, sin mostrar errores sueltos.
+      if (xhr.status === 401 && ruta.indexOf('/api/auth/') !== 0) {
+        try { localStorage.removeItem(LS_SESION); } catch (e) {}
+        if (!/login\.html/.test(global.location.pathname)) global.location.replace('login.html?vencida=1');
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
         var data = null;
         try { data = JSON.parse(xhr.responseText); } catch (e) {}
