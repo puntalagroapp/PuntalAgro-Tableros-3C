@@ -266,7 +266,7 @@ function fkViolation(err) {
 // HELPER: recupera la sesión del usuario a partir del header Authorization.
 // Devuelve null si no hay token válido (el endpoint decide si bloquear o no).
 // ─────────────────────────────────────────────────────────────────────────────
-// La sesión vence a las 24 h del ingreso (expira_en) o tras este tiempo sin
+// La sesión vence a las 8 h del ingreso (expira_en) o tras este tiempo sin
 // ninguna llamada a la API, lo que pase primero (migración 028).
 const SESION_INACTIVIDAD = '2 hours';
 async function obtenerSesion(req) {
@@ -835,7 +835,7 @@ app.post('/api/auth/login', async (req, res) => {
 
     const token = 'tok_' + crypto.randomBytes(32).toString('hex');
     await pool.query(
-      'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'24 hours\')',
+      'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'8 hours\')',
       [token, usuario.id]
     );
 

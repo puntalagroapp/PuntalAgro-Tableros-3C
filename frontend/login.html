@@ -103,7 +103,7 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
   } catch (e) {}
 })();
 
-// Venía de una página cuya sesión venció (24 h desde el ingreso o 2 h sin uso).
+// Venía de una página cuya sesión venció (8 h desde el ingreso o 2 h sin uso).
 if (/[?&]vencida=1/.test(location.search)) {
   document.addEventListener('DOMContentLoaded', function () {
     var e = document.getElementById('err');
