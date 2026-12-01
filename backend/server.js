@@ -3507,7 +3507,8 @@ app.delete('/api/comprobantes/:id', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // DATOS OPERATIVOS DE LABORES E INSUMOS DE UNA EMPRESA
 // Lo que borra el Reset del tablero (client-src/2026-10-30: movimientos, OT,
-// cierres, TC mensual y tarifas de referencia; los catálogos no se tocan) y
+// cierres, TC mensual, tarifas de referencia y precios para costos; los
+// catálogos no se tocan) y
 // lo que reemplaza la carga desde Excel antes de escribir lo nuevo.
 // ─────────────────────────────────────────────────────────────────────────────
 async function borrarOperativoInsumosOt(client, empresaId) {
@@ -3519,6 +3520,7 @@ async function borrarOperativoInsumosOt(client, empresaId) {
   await client.query('DELETE FROM cierres_stock WHERE empresa_id=$1', [empresaId]);
   await client.query('DELETE FROM tipo_cambio_mensual WHERE empresa_id=$1', [empresaId]);
   await client.query('DELETE FROM tarifas_referencia_labor WHERE empresa_id=$1', [empresaId]);
+  await client.query('DELETE FROM precios_costo WHERE empresa_id=$1', [empresaId]);
   await client.query('DELETE FROM contadores_ot WHERE empresa_id=$1', [empresaId]);
   return n;
 }
@@ -3847,6 +3849,79 @@ app.put('/api/tarifas-referencia-labor', async (req, res) => {
   } catch (err) {
     console.error('/api/tarifas-referencia-labor PUT error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRECIOS PARA COSTOS (tablero_insumos_ot, BUILD 32 del cliente, migración 027)
+// Solo para la solapa Costos, por empresa y campaña. Mismo formato que el
+// state.preciosCosto del cliente: {campaniaId:{ins:{insumoId:{p,m}}, lab:{'LP|id':{p,m}}}}.
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/api/precios-costo', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const empresaId = req.query.empresaId;
+    if (!empresaId) return res.status(400).json({ error: 'Falta empresaId' });
+    const permiso = await obtenerPermiso(req, empresaId);
+    if (!permiso) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    if (!puedeEnHerramienta(permiso, 'tablero_insumos_ot', 'ver')) return res.status(403).json({ error: 'Tu usuario no tiene acceso a Registro de Labores e Insumos' });
+    const r = await pool.query(
+      'SELECT campania_id AS "campaniaId", tipo, clave, precio, moneda FROM precios_costo WHERE empresa_id = $1', [empresaId]);
+    const out = {};
+    r.rows.forEach(row => {
+      const c = out[row.campaniaId] = out[row.campaniaId] || { ins: {}, lab: {} };
+      c[row.tipo][row.clave] = { p: Number(row.precio), m: row.moneda };
+    });
+    res.json(out);
+  } catch (err) {
+    console.error('/api/precios-costo GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guarda los precios de una campaña: solo las claves que vienen en "cambios"
+// (las filas que el usuario tenía a la vista); p vacío o 0 = se borra (vuelve al de stock).
+// Body: {empresaId, campaniaId, cambios:[{tipo:'ins'|'lab', clave, p, m}]}
+app.put('/api/precios-costo', async (req, res) => {
+  const b = req.body || {};
+  let client = null;
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (!b.empresaId || !b.campaniaId || !Array.isArray(b.cambios)) return res.status(400).json({ error: 'Faltan datos' });
+    const permiso = await obtenerPermiso(req, b.empresaId);
+    if (!permiso) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    if (!puedeEnHerramienta(permiso, 'tablero_insumos_ot', 'cargar')) return res.status(403).json({ error: 'Tu usuario tiene permiso solo de consulta en esta herramienta.' });
+    const camp = await pool.query('SELECT 1 FROM campanias WHERE id = $1', [b.campaniaId]);
+    if (!camp.rows.length) return res.status(400).json({ error: 'La campaña no existe' });
+    for (const c of b.cambios) {
+      if (!c || (c.tipo !== 'ins' && c.tipo !== 'lab') || !c.clave) return res.status(400).json({ error: 'Precio inválido' });
+      const p = (c.p === null || c.p === undefined || c.p === '') ? null : Number(c.p);
+      if (p !== null && (!isFinite(p) || p < 0)) return res.status(400).json({ error: 'Precio inválido' });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    for (const c of b.cambios) {
+      const p = Number(c.p) || 0;
+      if (p > 0) {
+        await client.query(
+          `INSERT INTO precios_costo (empresa_id, campania_id, tipo, clave, precio, moneda) VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (empresa_id, campania_id, tipo, clave) DO UPDATE SET precio = EXCLUDED.precio, moneda = EXCLUDED.moneda`,
+          [b.empresaId, b.campaniaId, c.tipo, String(c.clave), p, c.m === 'USD' ? 'USD' : 'ARS']);
+      } else {
+        await client.query('DELETE FROM precios_costo WHERE empresa_id=$1 AND campania_id=$2 AND tipo=$3 AND clave=$4',
+          [b.empresaId, b.campaniaId, c.tipo, String(c.clave)]);
+      }
+    }
+    await client.query('COMMIT');
+    res.json({ status: 'ok' });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    console.error('/api/precios-costo PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
   }
 });
 

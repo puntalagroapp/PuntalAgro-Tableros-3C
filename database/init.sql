@@ -664,6 +664,18 @@ CREATE TABLE tarifas_referencia_labor (
     PRIMARY KEY (empresa_id, labor_id, campania_id)
 );
 
+-- Precios solo para Costos, por campaña (migración 027)
+CREATE TABLE precios_costo (
+    empresa_id   TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania_id  TEXT NOT NULL REFERENCES campanias(id) ON DELETE CASCADE,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('ins','lab')),
+    clave        TEXT NOT NULL,
+    precio       NUMERIC(14,4) NOT NULL CHECK (precio > 0),
+    moneda       TEXT NOT NULL DEFAULT 'ARS' CHECK (moneda IN ('ARS','USD')),
+    PRIMARY KEY (empresa_id, campania_id, tipo, clave)
+);
+
+
 -- Comprobantes: cabecera de movimiento, compartida por N líneas (movimientos).
 -- ref_ot_trabajo apunta al TRABAJO puntual que generó el consumo (no a la OT
 -- cabecera), porque el consumo/aplicación se cierra por labor, no por OT.
