@@ -873,6 +873,85 @@ app.post('/api/auth/logout', async (req, res) => {
 // Las tablas con porEmpresa=true almacenan el objeto completo en JSONB (datos).
 // Las tablas globales (labores, especies, unidades…) tienen columnas propias.
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// PADRÓN DE FITOSANITARIOS (SENASA, migración 029) — alta de insumos en Maestros
+// Catálogo global de solo lectura. La búsqueda la usa el selector del nombre; al
+// elegir un producto, "preparar" da de alta los principios activos que falten en
+// el catálogo global (con el EIQ del padrón) y devuelve los datos para el formulario.
+// ─────────────────────────────────────────────────────────────────────────────
+const USO_A_CATEGORIA = [
+  [/^herbicida|^protector/i, 'HERB', null],
+  [/^insecticida|^fumigante|^feromona|^molusquicida|acaricida/i, 'INSE', null],
+  [/^fungicida/i, 'FUNG', null],
+  [/^coadyuvante/i, 'COAD', 'Coadyuvante'],
+];
+
+app.get('/api/padron-fitosanitarios', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const texto = String(req.query.q || '').trim().toLowerCase();
+    if (texto.length < 2) return res.json([]);
+    const like = texto.replace(/[\\%_]/g, m => '\\' + m);
+    const r = await pool.query(
+      `SELECT registro, marca, empresa, activos_texto AS "activosTexto", banda, uso, formulacion
+         FROM padron_fitosanitarios
+        WHERE lower(marca) LIKE '%' || $1 || '%' OR lower(activos_texto) LIKE '%' || $1 || '%' OR registro = $2
+        ORDER BY (lower(marca) LIKE $1 || '%') DESC, (lower(marca) LIKE '%' || $1 || '%') DESC, marca
+        LIMIT 30`, [like, texto]);
+    res.json(r.rows);
+  } catch (err) {
+    console.error('/api/padron-fitosanitarios GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.post('/api/padron-fitosanitarios/:registro/preparar', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const empresaId = (req.body || {}).empresaId;
+    if (!empresaId) return res.status(400).json({ error: 'Falta empresaId' });
+    const permiso = await obtenerPermiso(req, empresaId);
+    if (!permiso) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    if (!puedeEscribirMaestroEmpresa(sesion, permiso)) return res.status(403).json({ error: 'Tu usuario no puede cargar insumos en esta empresa' });
+    const pr = await pool.query('SELECT * FROM padron_fitosanitarios WHERE registro = $1', [req.params.registro]);
+    if (!pr.rows.length) return res.status(404).json({ error: 'El producto no está en el padrón' });
+    const p = pr.rows[0];
+
+    // Principios activos: los que faltan en el catálogo global se crean con el EIQ del padrón.
+    const activos = [], creados = [];
+    for (const a of (p.activos || [])) {
+      const nombre = String(a.nombre || '').trim(); if (!nombre) continue;
+      let ex = await pool.query('SELECT id FROM principios_activos WHERE trim(lower(nombre)) = trim(lower($1))', [nombre]);
+      if (!ex.rows.length) {
+        const id = 'pa_' + crypto.randomBytes(6).toString('hex');
+        await pool.query(
+          `INSERT INTO principios_activos (id, nombre, eiq, uso, activo) VALUES ($1,$2,$3,$4,true) ON CONFLICT DO NOTHING`,
+          [id, nombre, (a.eiq === null || a.eiq === undefined || isNaN(Number(a.eiq))) ? null : Number(a.eiq), p.uso || null]);
+        ex = await pool.query('SELECT id FROM principios_activos WHERE trim(lower(nombre)) = trim(lower($1))', [nombre]);
+        creados.push(nombre);
+      }
+      activos.push({ paId: ex.rows[0].id, concentracion: a.concentracion, concUnidad: '%' });
+    }
+    let formulacionId = null;
+    if (p.formulacion_cod) {
+      const f = await pool.query('SELECT id FROM formulaciones WHERE upper(codigo) = upper($1) AND activo = true LIMIT 1', [p.formulacion_cod]);
+      if (f.rows.length) formulacionId = f.rows[0].id;
+    }
+    let categoria = null, subcategoria = null;
+    for (const [re, cod, sub] of USO_A_CATEGORIA) { if (re.test(p.uso || '')) { categoria = cod; subcategoria = sub; break; } }
+    res.json({
+      registro: p.registro, nombre: p.marca, empresa: p.empresa, uso: p.uso,
+      categoria, subcategoria, formulacionId, formulacion: p.formulacion, bandaTox: p.banda || '',
+      eiq: p.eiq === null ? null : Number(p.eiq), activos, creados
+    });
+  } catch (err) {
+    console.error('/api/padron-fitosanitarios preparar error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 app.get('/api/maestros/:coleccion', async (req, res) => {
   const cfg = COLECCIONES[req.params.coleccion];
   if (!cfg) return res.status(404).json({ error: 'Colección desconocida' });

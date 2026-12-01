@@ -126,6 +126,20 @@ tr.sec-head .sec-count{color:var(--muted);font-weight:600;letter-spacing:0;text-
 @media (max-width:820px){main{grid-template-columns:1fr}}
 /* Mensaje de la vista (borrar desde la lista): mismo estilo que css/mensajes.css */
 [id^="msg-lista-"].msg-ok,[id^="msg-lista-"].msg-error{margin-bottom:12px}
+/* Alta de insumos: búsqueda en el padrón SENASA bajo el campo Nombre */
+.padron-wrap{position:relative}
+.padron-wrap input{width:100%;box-sizing:border-box}
+.padron-lista{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 26px rgba(15,25,35,.14);max-height:300px;overflow-y:auto;padding:4px}
+.padron-lista.on{display:block}
+.padron-it{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;cursor:pointer;font-family:var(--sans);font-size:12.5px;color:var(--text)}
+.padron-it:hover,.padron-it.act{background:#EEF3E8}
+.padron-it b{font-weight:600}
+.padron-it span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.padron-it.libre{border-top:1px solid var(--border);border-radius:0 0 7px 7px;color:var(--muted)}
+.padron-vacio{padding:8px 10px;font-size:12px;color:var(--muted)}
+.padron-info{display:none;margin-top:6px;font-size:11.5px;color:var(--olive);background:#EEF3E8;border-radius:7px;padding:6px 9px}
+.padron-info.on{display:block}
+.padron-hint{font-size:11px;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -777,7 +791,15 @@ tr.sec-head .sec-count{color:var(--muted);font-weight:600;letter-spacing:0;text-
   <div class="modal modal-ins" style="max-width:680px">
     <h3 id="modal-ins-title">Nuevo insumo</h3>
     <div class="grid2">
-      <div class="fld full"><label>Nombre</label><input id="i-nombre" maxlength="120"></div>
+      <div class="fld full"><label>Nombre</label>
+        <div class="padron-wrap">
+          <input id="i-nombre" maxlength="120" autocomplete="off" placeholder="Escribí el nombre o buscá en el padrón SENASA (marca o principio activo)"
+            oninput="padronBuscar(this.value)" onkeydown="padronTecla(event)" onblur="setTimeout(padronCerrar,200)">
+          <div class="padron-lista" id="padron-lista"></div>
+        </div>
+        <div class="padron-hint" id="padron-hint">Elegí un producto del padrón para completar formulación, principios activos, banda y EIQ, o escribí un nombre propio.</div>
+        <div class="padron-info" id="padron-info"></div>
+      </div>
       <div class="fld"><label>Categoría de insumo</label>
         <select id="i-tipo" onchange="toggleBloqueIns()" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:13px"></select>
       </div>
@@ -2016,6 +2038,75 @@ function setBanda(b){
     chips[i].className='banda-chip b-'+(db||'na').toLowerCase()+(db===b?' on':'');
   }
 }
+/* ---- Padrón de fitosanitarios (SENASA): selector del nombre en el alta de insumos ----
+   Se busca en el servidor (/api/padron-fitosanitarios). Al elegir un producto, el servidor
+   da de alta los principios activos que falten y devuelve los datos: se completan nombre,
+   categoría, formulación, principios activos y banda (el EIQ se calcula con los activos).
+   Todo se puede cambiar después; también se puede escribir un nombre propio. */
+var padronSel=null, padronRes=[], padronAct=-1, _padronT=null, _padronSeq=0;
+function padronBuscar(txt){
+  if(padronSel && txt!==padronSel.nombre){ padronSel=null; padronInfo(''); }
+  clearTimeout(_padronT);
+  var q=String(txt||'').trim();
+  if(q.length<2){ padronCerrar(); return; }
+  _padronT=setTimeout(function(){
+    var seq=++_padronSeq;
+    apiGet('/api/padron-fitosanitarios?q='+encodeURIComponent(q), function(err, l){
+      if(seq!==_padronSeq) return;   // llegó una respuesta vieja
+      padronRes=(!err && l) ? l : []; padronAct=-1; padronPintar(q);
+    });
+  }, 250);
+}
+function padronPintar(q){
+  var box=document.getElementById('padron-lista'); if(!box) return;
+  var h='';
+  for(var i=0;i<padronRes.length;i++){ var x=padronRes[i];
+    var det=[x.empresa, x.activosTexto, x.banda?('Banda '+x.banda):'', x.uso].filter(function(v){ return v; }).join(' · ');
+    h+='<button type="button" class="padron-it'+(i===padronAct?' act':'')+'" onmousedown="event.preventDefault()" onclick="padronElegir('+i+')"><b>'+esc(x.marca)+'</b> <span>'+esc(det)+' · Reg. '+esc(x.registro)+'</span></button>';
+  }
+  if(!padronRes.length) h+='<div class="padron-vacio">No está en el padrón. Podés usarlo como nombre propio.</div>';
+  h+='<button type="button" class="padron-it libre" onmousedown="event.preventDefault()" onclick="padronCerrar()">Usar «'+esc(q)+'» como nombre propio</button>';
+  box.innerHTML=h; box.className='padron-lista on';
+}
+function padronCerrar(){ var box=document.getElementById('padron-lista'); if(box) box.className='padron-lista'; padronAct=-1; }
+function padronTecla(e){
+  var box=document.getElementById('padron-lista'); if(!box || box.className.indexOf('on')<0) return;
+  if(e.key==='ArrowDown'){ e.preventDefault(); padronAct=Math.min(padronAct+1, padronRes.length-1); padronPintar(document.getElementById('i-nombre').value.trim()); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); padronAct=Math.max(padronAct-1, -1); padronPintar(document.getElementById('i-nombre').value.trim()); }
+  else if(e.key==='Enter' && padronAct>=0){ e.preventDefault(); padronElegir(padronAct); }
+  else if(e.key==='Escape'){ padronCerrar(); }
+}
+function padronInfo(html){ var el=document.getElementById('padron-info'); if(!el) return; el.innerHTML=html; el.className='padron-info'+(html?' on':''); var hi=document.getElementById('padron-hint'); if(hi) hi.style.display=html?'none':''; }
+function padronElegir(i){
+  var x=padronRes[i]; if(!x) return;
+  padronCerrar();
+  padronInfo('Cargando datos del padrón…');
+  apiPost('/api/padron-fitosanitarios/'+encodeURIComponent(x.registro)+'/preparar', {empresaId:empresaId}, function(err, d){
+    if(err || !d){ padronInfo(''); msgSet('msg-ins', (err&&err.error)||'No se pudieron traer los datos del padrón.'); return; }
+    // Recargar el catálogo de principios activos (puede haber activos nuevos) y completar el formulario.
+    cargarPrincipiosActivos(function(){
+      document.getElementById('i-nombre').value=d.nombre;
+      if(d.categoria){ poblarSelectCategoria(d.categoria); poblarSubcat(d.subcategoria||''); }
+      filasPA=(d.activos||[]).map(function(a){ return {paId:a.paId, concentracion:(a.concentracion!=null?a.concentracion:''), concUnidad:a.concUnidad||'%', densidad:'', modoAccionId:''}; });
+      toggleBloqueIns();
+      if(esFito(document.getElementById('i-tipo').value)){
+        poblarSelectFormul(d.formulacionId||'');
+        setBanda(d.bandaTox||'');
+        renderFilasPA();
+      }
+      padronSel={registro:d.registro, nombre:d.nombre};
+      var falt=[];
+      if(!d.categoria) falt.push('la categoría');
+      if(!d.formulacionId) falt.push('la formulación');
+      if(!d.bandaTox) falt.push('la banda');
+      padronInfo('Del padrón SENASA · Reg. '+esc(d.registro)+(d.empresa?' · '+esc(d.empresa):'')+'. Se completaron los datos que trae; revisalos y elegí la unidad.'+
+        (falt.length?' El padrón no trae '+falt.join(', ')+'.':'')+
+        (d.creados&&d.creados.length?' Se agregaron al catálogo de principios activos: '+esc(d.creados.join(', '))+'.':''));
+      msgSet('msg-ins','');
+    });
+  });
+}
+
 /* ---- Bloque de principios activos dentro del insumo ---- */
 function agregarFilaPA(fila){
   filasPA.push(fila||{paId:'',concentracion:'',concUnidad:'%',densidad:'',modoAccionId:''});
@@ -2086,7 +2177,7 @@ function toggleEiqOverride(){
 }
 function abrirModalIns(){
   editIns=null; document.getElementById('modal-ins-title').textContent='Nuevo insumo';
-  document.getElementById('i-nombre').value=''; poblarSelectCategoria('SEM');
+  document.getElementById('i-nombre').value=''; padronSel=null; padronInfo(''); padronCerrar(); poblarSelectCategoria('SEM');
   poblarSubcat(''); poblarSelectFormul('');
   poblarSelectUnidad('');
   filasPA=[]; renderFilasPA();
@@ -2101,7 +2192,9 @@ function editarIns(id){
   apiLock('insumos',id,empresaId,function(errLock){
     if(errLock){ marcarError(msgVista(),errLock.error||'No se pudo tomar el registro.'); return; }
     editIns=id; document.getElementById('modal-ins-title').textContent='Editar insumo';
-    document.getElementById('i-nombre').value=x.nombre||''; poblarSelectCategoria(x.tipo||'SEM');
+    document.getElementById('i-nombre').value=x.nombre||''; padronCerrar();
+    padronSel=x.padronRegistro?{registro:x.padronRegistro, nombre:x.nombre||''}:null;
+    padronInfo(x.padronRegistro?'Del padrón SENASA · Reg. '+esc(x.padronRegistro)+'.':''); poblarSelectCategoria(x.tipo||'SEM');
     poblarSubcat(x.subcategoria||''); poblarSelectFormul(x.formulacionId||'');
     poblarSelectUnidad(x.unidadId||'');
     filasPA=(x.activos&&x.activos.length)?x.activos.map(function(a){ return {paId:a.paId||'',concentracion:(a.concentracion!=null?a.concentracion:''),concUnidad:a.concUnidad||'%',densidad:(a.densidad!=null?a.densidad:''),modoAccionId:(a.modoAccionId||'')}; }):[];
@@ -2130,7 +2223,8 @@ function guardarIns(){
   var sub=(catSel&&catSel.subcat)?(document.getElementById('i-subcat').value||null):null;
   if(catSel&&catSel.subcat&&!sub){msgSet('msg-ins','Elegí la subcategoría.');return;}
   var obj={id:editIns||uid(),empresaId:empresaId,activo:true,nombre:n,tipo:cod,subcategoria:sub,
-    unidadId:unidadId,modoAccionId:null,formulacionId:null,bandaTox:'',activos:[],eiqTotal:null,eiqOverride:null,eiq:null,nutrientes:null};
+    unidadId:unidadId,modoAccionId:null,formulacionId:null,bandaTox:'',activos:[],eiqTotal:null,eiqOverride:null,eiq:null,nutrientes:null,
+    padronRegistro:(padronSel && padronSel.nombre===n) ? padronSel.registro : null};   // N° de registro SENASA si vino del padrón
   if(esFito(cod)){
     obj.formulacionId=document.getElementById('i-formul').value||null;
     obj.bandaTox=bandaSel;
