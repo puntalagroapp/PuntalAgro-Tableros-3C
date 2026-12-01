@@ -4,16 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plan Financiero · Puntal Agro</title>
-<script>
-// Chequeo de sesión antes de pintar nada: si no hay token, redirige al login
-// de una sin llegar a mostrar el contenido de esta página.
-(function () {
-  try {
-    var s = JSON.parse(localStorage.getItem('pa_sesion_activa') || 'null');
-    if (!s || !s.token) { location.replace('login.html'); }
-  } catch (e) { location.replace('login.html'); }
-})();
-</script>
+<script src="js/guardia-sesion.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="css/header.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -635,9 +626,13 @@ function boot() {
   var sesion = null;
   try { sesion = JSON.parse(localStorage.getItem('pa_sesion_activa') || 'null'); } catch(e) {}
   if (!sesion || !sesion.token) { location.href = 'login.html'; return; }
-  PA.loadContext(function(ctx) {
-    if (!ctx) { localStorage.removeItem('pa_sesion_activa'); location.href = 'login.html'; return; }
-    CTX = ctx;
+  // PA.loadContext(empresaId, cb): antes se llamaba con el callback como primer
+  // argumento y nunca se ejecutaba (un token vencido no volvía al login).
+  PA.init({ modo:'backend' }, function(){
+    PA.loadContext(null, function(err, ctx) {
+      if (err || !ctx) { localStorage.removeItem('pa_sesion_activa'); location.href = 'login.html'; return; }
+      CTX = ctx;
+    });
   });
 }
 document.addEventListener('DOMContentLoaded', boot);

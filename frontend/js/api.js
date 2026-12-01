@@ -41,6 +41,9 @@
 
     req.onreadystatechange = function () {
       if (req.readyState !== 4) return;
+      // guardia-sesion.js: la página se muestra recién cuando /api/context
+      // confirma la sesión (con 401 queda oculta: la página redirige al login).
+      if (path.indexOf('/api/context') === 0 && req.status !== 401 && global.paSesionValidada) global.paSesionValidada();
       var json = null;
       try { json = JSON.parse(req.responseText); } catch (e) {}
       if (req.status >= 200 && req.status < 300) {
