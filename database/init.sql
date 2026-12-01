@@ -161,6 +161,22 @@ CREATE TABLE principios_activos (
 );
 CREATE UNIQUE INDEX uq_principios_activos_nombre ON principios_activos (trim(lower(nombre)));
 
+-- Padrón de fitosanitarios (SENASA, global, solo lectura) para precargar el alta de
+-- insumos en Maestros (migración 029). Los datos se cargan en init_padron_fitosanitarios.sql.
+CREATE TABLE padron_fitosanitarios (
+    registro          TEXT PRIMARY KEY,          -- N° de registro SENASA
+    marca             TEXT NOT NULL,
+    empresa           TEXT,
+    activos_texto     TEXT,                      -- "BICICLOPIRONA 3,75%, BROMOXINIL 25,48%"
+    banda             TEXT NOT NULL DEFAULT '',  -- Ia, Ib, II, III, IV o '' (sin dato)
+    uso               TEXT,                      -- Herbicida, Insecticida, Fungicida, Coadyuvante...
+    formulacion_cod   TEXT,                      -- WG, SC, EC... (se cruza con formulaciones.codigo)
+    formulacion       TEXT,
+    eiq               NUMERIC(10,4),             -- EIQ del producto según el padrón
+    activos           JSONB NOT NULL DEFAULT '[]' -- [{nombre, concentracion (%), eiq}]
+);
+CREATE INDEX idx_padron_fito_marca ON padron_fitosanitarios (lower(marca));
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- SECCIÓN 2: JERARQUÍA CLIENTE → EMPRESA → CAMPO → LOTE
 -- ─────────────────────────────────────────────────────────────────────────────
