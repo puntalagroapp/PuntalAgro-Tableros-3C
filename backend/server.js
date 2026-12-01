@@ -266,6 +266,9 @@ function fkViolation(err) {
 // HELPER: recupera la sesión del usuario a partir del header Authorization.
 // Devuelve null si no hay token válido (el endpoint decide si bloquear o no).
 // ─────────────────────────────────────────────────────────────────────────────
+// La sesión vence a las 8 h del ingreso (expira_en) o tras este tiempo sin
+// ninguna llamada a la API, lo que pase primero (migración 028).
+const SESION_INACTIVIDAD = '2 hours';
 async function obtenerSesion(req) {
   const auth = req.headers['authorization'] || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();
@@ -277,10 +280,17 @@ async function obtenerSesion(req) {
          FROM sesiones s
          JOIN usuarios u ON u.id = s.usuario_id
         WHERE s.token = $1
-          AND (s.expira_en IS NULL OR s.expira_en > NOW())`,
-      [token]
+          AND (s.expira_en IS NULL OR s.expira_en > NOW())
+          AND s.ultima_actividad > NOW() - $2::interval`,
+      [token, SESION_INACTIVIDAD]
     );
-    return r.rows[0] || null;
+    if (!r.rows[0]) return null;
+    // Actividad: se registra como mucho una vez por minuto (no hace falta esperar la escritura).
+    pool.query(
+      `UPDATE sesiones SET ultima_actividad = NOW()
+        WHERE token = $1 AND ultima_actividad < NOW() - INTERVAL '1 minute'`, [token]
+    ).catch(function (e) { console.error('ultima_actividad:', e.message); });
+    return r.rows[0];
   } catch { return null; }
 }
 
@@ -825,7 +835,7 @@ app.post('/api/auth/login', async (req, res) => {
 
     const token = 'tok_' + crypto.randomBytes(32).toString('hex');
     await pool.query(
-      'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'24 hours\')',
+      'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'8 hours\')',
       [token, usuario.id]
     );
 

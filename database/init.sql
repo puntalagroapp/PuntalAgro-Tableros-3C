@@ -276,6 +276,8 @@ CREATE TABLE sesiones (
     usuario_id         TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     creada_en          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expira_en          TIMESTAMPTZ,
+    -- Vence también tras 2 h sin llamadas a la API (migración 028).
+    ultima_actividad   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     empresa_id_activa  TEXT REFERENCES empresas(id) ON DELETE SET NULL
 );
 
