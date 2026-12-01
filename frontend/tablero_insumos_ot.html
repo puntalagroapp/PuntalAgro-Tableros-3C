@@ -8529,7 +8529,9 @@ function abrirNuevaOT(){
 function abrirOT(id, v, forzar, cb){
   var o=getOtById(id); if(!o) return;
   if(!forzar && !otSalirSinPerder()) return;
-  var editable = o.estado!=='Cancelada';
+  // BUILD 41: solo una OT Pendiente se edita (con algo confirmado o cancelada, solo lectura:
+  // para cambiarla se vuelve a pendiente). El lock de edición se toma solo si es editable.
+  var editable = o.estado==='Pendiente' && puede('cargar');
   var seguir=function(ed){ cargarFormDesdeOT(o, ed); otPant={id:id, modo:ed?'editar':'ver', v:v||4}; mostrarPantallaOT(); if(cb) cb(); };
   if(otLockId===id || !editable){ if(!editable && otLockId) liberarLockOT(); seguir(editable); return; }
   liberarLockOT();
