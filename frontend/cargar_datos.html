@@ -4,16 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Carga de datos · Puntal Agro</title>
-<script>
-// Chequeo de sesión antes de pintar nada: si no hay token, redirige al login
-// de una sin llegar a mostrar el contenido de esta página.
-(function () {
-  try {
-    var s = JSON.parse(localStorage.getItem('pa_sesion_activa') || 'null');
-    if (!s || !s.token) { location.replace('login.html'); }
-  } catch (e) { location.replace('login.html'); }
-})();
-</script>
+<script src="js/guardia-sesion.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link href="css/header.css" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1186,6 +1177,7 @@ function boot(){
   PA.init({ modo:'backend' }, function(){
     if(!PA.haySesion()){ bloquear('<h2>Entrá con tu usuario</h2><p class="lead" style="margin-top:8px">Para cargar datos tenés que iniciar sesión en la plataforma.</p><a class="btn btn-pri" href="login.html">Ir al ingreso</a>'); return; }
     PA.loadContext(null, function(err, ctx){
+      if(err && err.status===401){ localStorage.removeItem('pa_sesion_activa'); location.href='login.html'; return; }   // sesión vencida
       if(err || !ctx){ bloquear('<h2>No se pudo cargar tu sesión</h2><p class="lead">'+esc(err||'')+'</p>'); return; }
       CTX = ctx;
       byId('usrLbl').textContent = ctx.usuario.nombre;

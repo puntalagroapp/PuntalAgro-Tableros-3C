@@ -136,6 +136,8 @@
     }
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) return;
+      // guardia-sesion.js: mostrar la página cuando /api/context confirma la sesión.
+      if (ruta.indexOf('/api/context') === 0 && xhr.status !== 401 && global.paSesionValidada) global.paSesionValidada();
       if (xhr.status >= 200 && xhr.status < 300) {
         var data = null;
         try { data = JSON.parse(xhr.responseText); } catch (e) {}
@@ -611,6 +613,7 @@
       var permiso = { campoIds: [], herramientas: [], nivel: 'administrar' };
 
       if (!usaApi()) {
+        if (global.paSesionValidada) global.paSesionValidada();   // modo demo: no hay servidor que confirmar
         CTX = { usuario: sesion, empresaActivaId: empId, empresasDisponibles: emps, permiso: permiso };
         lsSet(LS_EMPACTIVA, empId);
         if (callback) callback(null, CTX);
