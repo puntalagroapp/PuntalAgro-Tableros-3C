@@ -57,6 +57,11 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
 .hint strong{color:var(--text);font-weight:600}
 .hint code{font-family:var(--mono);font-size:11px;background:#fff;border:1px solid var(--line);padding:1px 5px;border-radius:4px}
 
+.mant{display:none;margin-bottom:16px;font-size:12.5px;line-height:1.5;border-radius:10px;padding:10px 14px;background:#FFF4DC;color:#6B4A0E;border:1px solid #F0DDB0}
+.mant.on{display:block}
+.mant.activo{background:var(--terra-t);color:var(--terra);border-color:transparent;font-weight:500}
+.mant b{font-weight:700}
+
 .ver{margin-top:18px;font-size:11px;color:var(--muted);opacity:.8}
 
 @media (max-width:440px){.card{padding:28px 22px 24px}.brand img{height:44px}h1{font-size:16.5px}}
@@ -73,6 +78,7 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
     </div>
   </div>
 
+  <div class="mant" id="mant" role="status"></div>
   <div class="intro">Ingresá con tu cuenta para continuar.</div>
 
   <label for="email">Email</label>
@@ -95,6 +101,26 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
 
 <script src="js/api.js"></script>
 <script>
+// Mantenimiento programado (js/mantenimiento.js llama a paOnMantenimiento).
+function _hhmm(iso){ var d=new Date(iso); return (d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes(); }
+function _fechaCorta(iso){ var d=new Date(iso); return (d.getDate()<10?'0':'')+d.getDate()+'/'+(d.getMonth()<9?'0':'')+(d.getMonth()+1); }
+window.paOnMantenimiento = function (e) {
+  var el = document.getElementById('mant');
+  if (!el) return;
+  if (!e || !e.estado) { el.className = 'mant'; el.innerHTML = ''; return; }
+  var extra = e.mensaje ? '<br>' + String(e.mensaje).replace(/&/g,'&amp;').replace(/</g,'&lt;') : '';
+  if (e.estado === 'activo') {
+    el.className = 'mant on activo';
+    el.innerHTML = 'La aplicación está en mantenimiento hasta las <b>' + _hhmm(e.hasta) + ' hs</b>. Volvé a ingresar después de ese horario.' + extra;
+    var er = document.getElementById('err'); if (er && /venció/.test(er.textContent)) er.textContent = '';
+  } else {
+    el.className = 'mant on';
+    el.innerHTML = 'Mantenimiento programado el <b>' + _fechaCorta(e.desde) + ' de ' + _hhmm(e.desde) + ' a ' + _hhmm(e.hasta) + ' hs</b>. En ese horario la aplicación no va a estar disponible.' + extra;
+  }
+};
+</script>
+<script src="js/mantenimiento.js"></script>
+<script>
 // Redirigir si ya hay sesión
 (function () {
   try {
@@ -104,7 +130,8 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
 })();
 
 // Venía de una página cuya sesión venció (8 h desde el ingreso o 2 h sin uso).
-if (/[?&]vencida=1/.test(location.search)) {
+// Si fue por mantenimiento, el aviso lo muestra paOnMantenimiento.
+if (/[?&]vencida=1/.test(location.search) && !(window.paMantenimiento && window.paMantenimiento.estado === 'activo')) {
   document.addEventListener('DOMContentLoaded', function () {
     var e = document.getElementById('err');
     if (e) e.textContent = 'Tu sesión venció por inactividad o por tiempo. Volvé a ingresar.';
@@ -145,6 +172,7 @@ function entrar() {
       localStorage.setItem('pa_sesion_activa', JSON.stringify(json.sesion));
       location.href = 'index.html';
     } else {
+      if (json && json.mantenimiento) window.paOnMantenimiento(json.mantenimiento);
       errEl.textContent = (json && json.error) ? json.error : 'Error al iniciar sesión';
     }
   };

@@ -269,6 +269,39 @@ function fkViolation(err) {
 // La sesión vence a las 8 h del ingreso (expira_en) o tras este tiempo sin
 // ninguna llamada a la API, lo que pase primero (migración 028).
 const SESION_INACTIVIDAD = '2 hours';
+// ---------------------------------------------------------------------------
+// Mantenimiento programado (migración 030). Una fila: desde/hasta/mensaje.
+// Estados: null (nada), 'programado' (banner), 'aviso' (últimos aviso_minutos,
+// cuenta regresiva), 'activo' (entre desde y hasta: solo admin_general).
+// Se lee como mucho cada 15 s (obtenerSesion lo consulta en cada llamada).
+// ---------------------------------------------------------------------------
+let _mantCache = null, _mantLeido = 0;
+async function leerMantenimiento(forzar) {
+  if (!forzar && _mantCache && Date.now() - _mantLeido < 15000) return _mantCache;
+  try {
+    const r = await pool.query('SELECT desde, hasta, mensaje, aviso_minutos FROM mantenimiento WHERE id = 1');
+    _mantCache = r.rows[0] || null;
+  } catch (e) {
+    _mantCache = null; // sin la tabla (migración 030 sin correr) la aplicación sigue normal
+  }
+  _mantLeido = Date.now();
+  return _mantCache;
+}
+async function estadoMantenimiento(forzar) {
+  const m = await leerMantenimiento(forzar);
+  const ahora = Date.now();
+  const base = { estado: null, ahora: new Date(ahora).toISOString() };
+  if (!m || !m.desde || !m.hasta) return base;
+  const desde = new Date(m.desde).getTime(), hasta = new Date(m.hasta).getTime();
+  if (ahora >= hasta) return base;
+  const aviso = (Number(m.aviso_minutos) || 0) * 60000;
+  return {
+    estado: ahora >= desde ? 'activo' : (ahora >= desde - aviso ? 'aviso' : 'programado'),
+    desde: new Date(desde).toISOString(), hasta: new Date(hasta).toISOString(),
+    mensaje: m.mensaje || '', avisoMinutos: Number(m.aviso_minutos) || 0, ahora: base.ahora
+  };
+}
+
 async function obtenerSesion(req) {
   const auth = req.headers['authorization'] || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();
@@ -285,6 +318,12 @@ async function obtenerSesion(req) {
       [token, SESION_INACTIVIDAD]
     );
     if (!r.rows[0]) return null;
+    // Mantenimiento en curso: solo admin_general sigue. A los demás se les cierra
+    // la sesión (el 401 los lleva al login, que muestra el aviso de mantenimiento).
+    if (r.rows[0].rol !== 'admin_general' && (await estadoMantenimiento()).estado === 'activo') {
+      pool.query('DELETE FROM sesiones WHERE token = $1', [token]).catch(function () {});
+      return null;
+    }
     // Actividad: se registra como mucho una vez por minuto (no hace falta esperar la escritura).
     pool.query(
       `UPDATE sesiones SET ultima_actividad = NOW()
@@ -833,6 +872,13 @@ app.post('/api/auth/login', async (req, res) => {
     const ok = await verificarPassword(password, usuario.password_hash);
     if (!ok) return res.status(401).json({ error: 'Email o contraseña incorrectos' });
 
+    if (usuario.rol !== 'admin_general') {
+      const mant = await estadoMantenimiento();
+      if (mant.estado === 'activo') {
+        return res.status(503).json({ error: 'La aplicación está en mantenimiento. Volvé a ingresar más tarde.', mantenimiento: mant });
+      }
+    }
+
     const token = 'tok_' + crypto.randomBytes(32).toString('hex');
     await pool.query(
       'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'8 hours\')',
@@ -848,6 +894,69 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // POST /api/auth/logout
+// Mantenimiento programado. GET es público (lo consultan también el login y las
+// páginas antes de validar la sesión); admin_general además ve las sesiones
+// abiertas de los demás usuarios. PUT programa/modifica, DELETE cancela o termina.
+app.get('/api/mantenimiento', async (req, res) => {
+  try {
+    const est = await estadoMantenimiento();
+    const sesion = await obtenerSesion(req);
+    if (sesion && sesion.rol === 'admin_general') {
+      const m = await leerMantenimiento();
+      const r = await pool.query(
+        `SELECT count(*)::int AS n FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+          WHERE u.rol <> 'admin_general' AND (s.expira_en IS NULL OR s.expira_en > NOW())
+            AND s.ultima_actividad > NOW() - $1::interval`, [SESION_INACTIVIDAD]);
+      est.sesionesAbiertas = r.rows[0].n;
+      est.programa = m ? { desde: m.desde, hasta: m.hasta, mensaje: m.mensaje || '', avisoMinutos: m.aviso_minutos } : null;
+    }
+    res.json(est);
+  } catch (err) {
+    console.error('/api/mantenimiento GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.put('/api/mantenimiento', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general') return res.status(403).json({ error: 'Solo el administrador general programa el mantenimiento' });
+    const b = req.body || {};
+    const desde = new Date(b.desde), hasta = new Date(b.hasta);
+    if (isNaN(desde.getTime()) || isNaN(hasta.getTime())) return res.status(400).json({ error: 'Indicá el inicio y el fin del mantenimiento' });
+    if (hasta <= desde) return res.status(400).json({ error: 'El fin tiene que ser posterior al inicio' });
+    if (hasta.getTime() <= Date.now()) return res.status(400).json({ error: 'El fin ya pasó' });
+    if (hasta - desde > 24 * 3600000) return res.status(400).json({ error: 'El mantenimiento no puede durar más de 24 horas' });
+    const aviso = b.avisoMinutos == null || b.avisoMinutos === '' ? 10 : Number(b.avisoMinutos);
+    if (!Number.isInteger(aviso) || aviso < 0 || aviso > 240) return res.status(400).json({ error: 'El aviso previo va de 0 a 240 minutos' });
+    const mensaje = typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '';
+    await pool.query(
+      `UPDATE mantenimiento SET desde = $1, hasta = $2, mensaje = $3, aviso_minutos = $4,
+              actualizado_por = $5, actualizado_en = NOW() WHERE id = 1`,
+      [desde.toISOString(), hasta.toISOString(), mensaje || null, aviso, sesion.id]);
+    res.json(await estadoMantenimiento(true));
+  } catch (err) {
+    console.error('/api/mantenimiento PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.delete('/api/mantenimiento', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general') return res.status(403).json({ error: 'Solo el administrador general programa el mantenimiento' });
+    await pool.query(
+      `UPDATE mantenimiento SET desde = NULL, hasta = NULL, mensaje = NULL,
+              actualizado_por = $1, actualizado_en = NOW() WHERE id = 1`, [sesion.id]);
+    res.json(await estadoMantenimiento(true));
+  } catch (err) {
+    console.error('/api/mantenimiento DELETE error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 app.post('/api/auth/logout', async (req, res) => {
   const auth  = req.headers['authorization'] || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();

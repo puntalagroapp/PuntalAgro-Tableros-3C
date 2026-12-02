@@ -9,9 +9,7 @@
 -- Alta de la herramienta 'lluvias_napa' y contratación para todos los clientes
 -- existentes (mismo criterio que la 025: producción no pierde acceso).
 -- Se puede volver a correr.
-
 BEGIN;
-
 CREATE TABLE IF NOT EXISTS pluviometros (
     id          TEXT PRIMARY KEY,
     empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
@@ -28,7 +26,6 @@ CREATE TABLE IF NOT EXISTS pluviometros (
     activo      BOOLEAN NOT NULL DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS idx_pluviometros_empresa ON pluviometros(empresa_id);
-
 CREATE TABLE IF NOT EXISTS lluvia_registros (
     pluviometro_id TEXT NOT NULL REFERENCES pluviometros(id) ON DELETE CASCADE,
     fecha          DATE NOT NULL,
@@ -38,7 +35,6 @@ CREATE TABLE IF NOT EXISTS lluvia_registros (
     adversidades   TEXT[] NOT NULL DEFAULT '{}',
     PRIMARY KEY (pluviometro_id, fecha)
 );
-
 CREATE TABLE IF NOT EXISTS pluviometros_fuera_servicio (
     id             TEXT PRIMARY KEY,
     pluviometro_id TEXT NOT NULL REFERENCES pluviometros(id) ON DELETE CASCADE,
@@ -48,15 +44,12 @@ CREATE TABLE IF NOT EXISTS pluviometros_fuera_servicio (
     CHECK (hasta IS NULL OR hasta >= desde)
 );
 CREATE INDEX IF NOT EXISTS idx_pluv_fs_pluviometro ON pluviometros_fuera_servicio(pluviometro_id);
-
 INSERT INTO herramientas (id, nombre, descripcion, tipo, url, dominio, asignable) VALUES
     ('lluvias_napa', 'Registro de Lluvias y Napa',
      'Registro diario por pluviómetro de lluvia, profundidad de napa freática y adversidades (helada, granizo, viento). Acumulados por ventana y campaña, y comparación con el histórico de la zona.',
      'propia', 'lluvias_napa.html', 'Clima', true)
 ON CONFLICT (id) DO NOTHING;
-
 INSERT INTO cliente_herramientas (cliente_id, herramienta_id)
 SELECT c.id, 'lluvias_napa' FROM clientes c
 ON CONFLICT DO NOTHING;
-
 COMMIT;

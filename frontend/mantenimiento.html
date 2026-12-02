@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mantenimiento programado · Puntal Agro</title>
+<script src="js/guardia-sesion.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="css/mensajes.css" rel="stylesheet">
+<link href="css/header.css" rel="stylesheet">
+<style>
+:root{--bg:#F0F2F5;--card:#fff;--border:#E4E8EE;--text:#0F1923;--muted:#7A8899;--olive:#4A6533;--ochre:#A86A1F;--terra:#C8642D;--pun:#2F4220;--radius:12px;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:15px;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}.logo img{height:42px;width:auto;object-fit:contain}.logo-title{font-size:17px;font-weight:600;letter-spacing:-.3px}.logo-sub{font-size:11px;color:var(--muted)}
+.h-actions{display:flex;gap:8px}
+.intro{padding:20px 24px 0;max-width:760px;width:100%;margin:0 auto}
+.intro h1{font-size:20px;font-weight:600;letter-spacing:-.3px}
+.intro p{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+main{padding:18px 24px 24px;display:flex;flex-direction:column;gap:18px;flex:1;max-width:760px;width:100%;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.panel h2{font-size:14px;font-weight:600;margin-bottom:12px}
+.estado{display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5}
+.bdg{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:10px;margin-right:6px;vertical-align:1px}
+.bdg.nada{background:#EEF0E7;color:var(--olive)}
+.bdg.prog{background:#FFF4DC;color:#6B4A0E}
+.bdg.aviso{background:#C8452D;color:#fff}
+.bdg.activo{background:var(--pun);color:#fff}
+.sub{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:11px;font-weight:600;color:var(--muted)}
+.fld .opt{font-weight:400;color:var(--muted)}
+.fld input{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:13px;width:100%}
+.fld input:focus{outline:none;border-color:var(--pun)}
+.rapidos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-bottom:14px}
+.btn{background:var(--pun);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{background:#233318}
+.btn:disabled{opacity:.6;cursor:default}
+.btn-out{background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:9px 14px;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
+.btn-out:hover{border-color:var(--terra);color:var(--terra)}
+.btn-sm{font-size:11.5px;padding:4px 9px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;font-family:var(--sans)}
+.btn-sm:hover{color:var(--pun);border-color:var(--pun)}
+.actions-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.note{font-size:11.5px;color:var(--muted);background:#EEF0E7;border:1px solid #D8DEC8;border-radius:8px;padding:10px 12px;line-height:1.55}
+.note ul{margin:4px 0 0 18px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}header,.intro,main{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="logo-iso.png" alt="Puntal Agro">
+    <div>
+      <div class="logo-title">Mantenimiento programado</div>
+      <div class="logo-sub">Puntal Agro · Administración</div>
+    </div>
+  </div>
+  <div class="h-actions">
+    <a class="hnav-btn" href="index.html#adm">← Menú</a>
+    <button class="hnav-btn" onclick="salir()">Salir</button>
+  </div>
+</header>
+
+<div class="intro">
+  <h1>Mantenimiento programado</h1>
+  <p>Para actualizar la aplicación sin cortarle el trabajo a nadie: avisa a los usuarios, les cierra la sesión a la hora de inicio y no deja entrar a nadie hasta el fin. Vos (administrador general) podés seguir usándola.</p>
+</div>
+
+<main>
+  <div class="panel">
+    <h2>Estado actual</h2>
+    <div class="estado" id="estado">Cargando…</div>
+  </div>
+
+  <div class="panel">
+    <h2 id="form-title">Programar mantenimiento</h2>
+    <div class="rapidos">Atajos:
+      <button class="btn-sm" type="button" onclick="atajo(10,30)">En 10 min, por 30 min</button>
+      <button class="btn-sm" type="button" onclick="atajo(30,30)">En 30 min, por 30 min</button>
+      <button class="btn-sm" type="button" onclick="atajo(0,30)">Ya, por 30 min</button>
+    </div>
+    <div class="grid2">
+      <div class="fld"><label for="m-desde">Inicio</label><input id="m-desde" type="datetime-local"></div>
+      <div class="fld"><label for="m-hasta">Fin estimado</label><input id="m-hasta" type="datetime-local"></div>
+      <div class="fld"><label for="m-aviso">Aviso en rojo antes del inicio <span class="opt">(minutos)</span></label><input id="m-aviso" type="number" min="0" max="240" step="1" value="10"></div>
+      <div class="fld"><label for="m-msg">Mensaje <span class="opt">(opcional)</span></label><input id="m-msg" maxlength="300" placeholder="Ej: Actualización de versión"></div>
+    </div>
+    <div class="actions-row">
+      <button class="btn" id="btn-guardar" onclick="guardar()">Programar</button>
+      <button class="btn-out" id="btn-cancelar" style="display:none" onclick="cancelar()">Cancelar mantenimiento</button>
+      <span class="msg" id="m-res"></span>
+    </div>
+  </div>
+
+  <div class="note">
+    Qué ve cada usuario:
+    <ul>
+      <li><strong>Desde que lo programás</strong>: un banner amarillo arriba de todas las páginas y en el login, con el día y el horario. Lo pueden cerrar.</li>
+      <li><strong>En los minutos de aviso</strong>: un banner rojo con cuenta regresiva, que no se puede cerrar, para que guarden lo que estén cargando.</li>
+      <li><strong>Entre el inicio y el fin</strong>: se les cierra la sesión y vuelven al login, que muestra hasta qué hora dura. Solo entra el administrador general.</li>
+      <li><strong>Al llegar el fin</strong> la aplicación vuelve a la normalidad sola. Si el trabajo se alarga, cambiá el fin; si termina antes, “Terminar mantenimiento”.</li>
+    </ul>
+  </div>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/mensajes.js"></script>
+<script>
+var CTX = null, ACTUAL = null;
+
+function salir(){
+  apiPost('/api/auth/logout', null, function(){
+    localStorage.removeItem('pa_sesion_activa');
+    location.href='login.html';
+  });
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pad(n){ return (n<10?'0':'')+n; }
+// Date -> valor de <input type="datetime-local"> (hora local del navegador)
+function aLocal(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
+function deLocal(v){
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v||'');
+  return m ? new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]) : null;
+}
+function fmt(iso){ var d=new Date(iso); return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' hs'; }
+
+function atajo(enMin, durMin){
+  var d = new Date(Date.now() + enMin*60000);
+  d.setSeconds(0,0);
+  if(enMin>0) d = new Date(Math.ceil(d.getTime()/60000)*60000);
+  document.getElementById('m-desde').value = aLocal(d);
+  document.getElementById('m-hasta').value = aLocal(new Date(d.getTime()+durMin*60000));
+  if(enMin>0 && enMin<Number(document.getElementById('m-aviso').value||0)) document.getElementById('m-aviso').value = enMin;
+  if(enMin===0) document.getElementById('m-aviso').value = 0;
+}
+
+function pintarEstado(e){
+  ACTUAL = e;
+  var el = document.getElementById('estado');
+  var ses = (e.sesionesAbiertas!=null) ? '<div class="sub">Usuarios (no administradores generales) con sesión abierta ahora: <strong>'+e.sesionesAbiertas+'</strong>.</div>' : '';
+  var msg = e.mensaje ? '<div class="sub">Mensaje: '+esc(e.mensaje)+'</div>' : '';
+  var h;
+  if(!e.estado) h = '<div><span class="bdg nada">Sin mantenimiento</span>La aplicación funciona normalmente.</div>';
+  else if(e.estado==='programado') h = '<div><span class="bdg prog">Programado</span>Del '+fmt(e.desde)+' al '+fmt(e.hasta)+'. Los usuarios ya ven el banner.</div><div class="sub">El aviso en rojo arranca '+e.avisoMinutos+' min antes del inicio.</div>';
+  else if(e.estado==='aviso') h = '<div><span class="bdg aviso">Aviso</span>Empieza el '+fmt(e.desde)+' (fin '+fmt(e.hasta)+'). Los usuarios ven la cuenta regresiva.</div>';
+  else h = '<div><span class="bdg activo">En mantenimiento</span>Hasta el '+fmt(e.hasta)+'. Solo el administrador general puede usar la aplicación.</div>';
+  el.innerHTML = h + msg + ses;
+  var hay = !!e.estado;
+  document.getElementById('btn-cancelar').style.display = hay ? '' : 'none';
+  document.getElementById('btn-cancelar').textContent = e.estado==='activo' ? 'Terminar mantenimiento' : 'Cancelar mantenimiento';
+  document.getElementById('btn-guardar').textContent = hay ? 'Guardar cambios' : 'Programar';
+  document.getElementById('form-title').textContent = hay ? 'Modificar mantenimiento' : 'Programar mantenimiento';
+}
+
+function cargar(rellenar, cb){
+  apiGet('/api/mantenimiento', function(err, e){
+    if(err){ document.getElementById('estado').textContent = err.error || 'No se pudo leer el estado.'; return; }
+    pintarEstado(e);
+    if(rellenar){
+      if(e.estado){
+        document.getElementById('m-desde').value = aLocal(new Date(e.desde));
+        document.getElementById('m-hasta').value = aLocal(new Date(e.hasta));
+        document.getElementById('m-aviso').value = e.avisoMinutos;
+        document.getElementById('m-msg').value = e.mensaje || '';
+      } else atajo(10,30);
+    }
+    if(cb) cb();
+  });
+}
+
+function guardar(){
+  var res = document.getElementById('m-res'); limpiarMsg(res);
+  var d = deLocal(document.getElementById('m-desde').value), h = deLocal(document.getElementById('m-hasta').value);
+  if(!d || !h){ marcarError(res, 'Indicá el inicio y el fin.'); return; }
+  if(h <= d){ marcarError(res, 'El fin tiene que ser posterior al inicio.'); return; }
+  var av = document.getElementById('m-aviso').value;
+  var btn = document.getElementById('btn-guardar'); btn.disabled = true;
+  apiPut('/api/mantenimiento', { desde:d.toISOString(), hasta:h.toISOString(), avisoMinutos: av===''?10:Number(av), mensaje: document.getElementById('m-msg').value }, function(err){
+    btn.disabled = false;
+    if(err){ marcarError(res, err.error || 'No se pudo guardar.'); return; }
+    cargar(false, function(){
+      if(window.paMantenimientoConsultar) window.paMantenimientoConsultar();
+      marcarExito(res, 'Mantenimiento guardado. Los usuarios lo ven en menos de un minuto.');
+    });
+  });
+}
+
+function cancelar(){
+  var res = document.getElementById('m-res'); limpiarMsg(res);
+  var activo = ACTUAL && ACTUAL.estado==='activo';
+  if(!confirm(activo ? '¿Terminar el mantenimiento? Los usuarios van a poder volver a entrar.' : '¿Cancelar el mantenimiento programado? Se saca el banner.')) return;
+  apiDelete('/api/mantenimiento', function(err){
+    if(err){ marcarError(res, err.error || 'No se pudo cancelar.'); return; }
+    cargar(false, function(){
+      if(window.paMantenimientoConsultar) window.paMantenimientoConsultar();
+      marcarExito(res, activo ? 'Mantenimiento terminado.' : 'Mantenimiento cancelado.');
+    });
+  });
+}
+
+(function(){
+  apiGet('/api/context', function(err, ctx){
+    if(err){ location.href='login.html'; return; }
+    CTX = ctx;
+    if(ctx.usuario.rol!=='admin_general'){ location.href='index.html'; return; }
+    cargar(true);
+    setInterval(function(){ cargar(false); }, 30000);
+  });
+})();
+</script>
+
+</body>
+</html>

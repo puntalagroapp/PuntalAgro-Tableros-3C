@@ -297,6 +297,20 @@ CREATE TABLE sesiones (
     empresa_id_activa  TEXT REFERENCES empresas(id) ON DELETE SET NULL
 );
 
+-- Mantenimiento programado (migración 030): una sola fila. Entre desde y hasta
+-- solo admin_general puede usar la aplicación; antes se muestra un banner.
+CREATE TABLE mantenimiento (
+    id               INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    desde            TIMESTAMPTZ,
+    hasta            TIMESTAMPTZ,
+    mensaje          TEXT,
+    aviso_minutos    INTEGER NOT NULL DEFAULT 10 CHECK (aviso_minutos BETWEEN 0 AND 240),
+    actualizado_por  TEXT,
+    actualizado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (desde IS NULL OR (hasta IS NOT NULL AND hasta > desde))
+);
+INSERT INTO mantenimiento (id) VALUES (1);
+
 -- Un usuario tiene UN permiso por empresa. campoIds=[] significa todos los campos.
 CREATE TABLE permisos (
     id           SERIAL PRIMARY KEY,

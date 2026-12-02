@@ -8,9 +8,7 @@
 --    Sin facturar. Las que hoy figuran "Parcial" pasan a "Sin facturar" con monto
 --    facturado en 0, que es lo que hace la regla nueva del cliente.
 -- Se puede volver a correr.
-
 BEGIN;
-
 CREATE TABLE IF NOT EXISTS precios_costo (
     empresa_id   TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campania_id  TEXT NOT NULL REFERENCES campanias(id) ON DELETE CASCADE,
@@ -20,8 +18,6 @@ CREATE TABLE IF NOT EXISTS precios_costo (
     moneda       TEXT NOT NULL DEFAULT 'ARS' CHECK (moneda IN ('ARS','USD')),
     PRIMARY KEY (empresa_id, campania_id, tipo, clave)
 );
-
 UPDATE ot_trabajos SET estado_fact = 'Sin facturar', monto_facturado = 0
  WHERE estado_fact = 'Parcial';
-
 COMMIT;

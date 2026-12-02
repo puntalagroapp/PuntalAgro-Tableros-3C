@@ -3,9 +3,7 @@
 -- Catálogo global de solo lectura: el alta de insumos lo usa para precargar nombre,
 -- formulación, principios activos, banda y EIQ. Reemplaza el padrón entero; los
 -- insumos ya cargados no se tocan. Se puede volver a correr.
-
 BEGIN;
-
 CREATE TABLE IF NOT EXISTS padron_fitosanitarios (
     registro          TEXT PRIMARY KEY,          -- N° de registro SENASA
     marca             TEXT NOT NULL,
@@ -19,9 +17,7 @@ CREATE TABLE IF NOT EXISTS padron_fitosanitarios (
     activos           JSONB NOT NULL DEFAULT '[]' -- [{nombre, concentracion (%), eiq}]
 );
 CREATE INDEX IF NOT EXISTS idx_padron_fito_marca ON padron_fitosanitarios (lower(marca));
-
 TRUNCATE padron_fitosanitarios;
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('42677','NELANE','SYNGENTA AGRO SOCIEDAD ANONIMA','BICICLOPIRONA 3,75%, BROMOXINIL 25,48%, CLOQUINTOCET MEXIL ,94%','','Herbicida',NULL,NULL,6.478764,'[{"nombre":"BICICLOPIRONA","concentracion":3.75,"eiq":20},{"nombre":"BROMOXINIL","concentracion":25.48,"eiq":21.93},{"nombre":"CLOQUINTOCET MEXIL","concentracion":0.94,"eiq":15}]'::jsonb),
 ('42676','HOKUSAI','SUMMIT AGRO ARGENTINA S A','SPINOSAD 48%','III','Insecticida',NULL,NULL,12.48,'[{"nombre":"SPINOSAD","concentracion":48,"eiq":26}]'::jsonb),
@@ -523,7 +519,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('42173','ARAMETRIBUZIN 48','ARANAMI INDUSTRIAL S.A.','METRIBUZIN 48%','II','Herbicida',NULL,NULL,13.44,'[{"nombre":"METRIBUZIN","concentracion":48,"eiq":28}]'::jsonb),
 ('42172','FLUDIOMET M PRODINSA','PRODINSA ARGENTINA S A','FLUDIOXONIL 2,5%, METALAXIL -M 1%','IV','Fungicida',NULL,NULL,0.72455,'[{"nombre":"FLUDIOXONIL","concentracion":2.5,"eiq":20.13},{"nombre":"METALAXIL -M","concentracion":1,"eiq":22.13}]'::jsonb),
 ('42171','IDAHO SC','PODLESCH SOCIEDAD ANONIMA','BOSCALID 25,2%, PIRACLOSTROBIN 12,8%','IV','Fungicida','SC','SC (Susp. concentrada)',8.92836,'[{"nombre":"BOSCALID","concentracion":25.2,"eiq":19.43},{"nombre":"PIRACLOSTROBIN","concentracion":12.8,"eiq":31.5}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('42170','FOLIARIS','RAINBOW AGROSCIENSES SA','2,4 D 30%','II','Herbicida',NULL,NULL,5.781000000000001,'[{"nombre":"2,4 D","concentracion":30,"eiq":19.27}]'::jsonb),
 ('42169','VICTORY','PHILAGRO S.A','LAMBDA-CIALOTRINA 10,6%, TIAMETOXAM 14,1%','III','Insecticida',NULL,NULL,9.4634,'[{"nombre":"LAMBDA-CIALOTRINA","concentracion":10.6,"eiq":44.45},{"nombre":"TIAMETOXAM","concentracion":14.1,"eiq":33.7}]'::jsonb),
@@ -1025,7 +1020,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('41664','GRAVITON','ISK ARGENTINA BRANCH','TIAFENACIL 33,9%','III',NULL,NULL,NULL,0,'[{"nombre":"TIAFENACIL","concentracion":33.9,"eiq":null}]'::jsonb),
 ('41663','2,4-D 97 SIGMA','SIGMA AGRO S.A','2,4 D 97%','II','Herbicida',NULL,NULL,18.6919,'[{"nombre":"2,4 D","concentracion":97,"eiq":19.27}]'::jsonb),
 ('41662','EMPERA','SUMITOMO CHEMICAL ARGENTINA S.A.','EPYRIFENACIL 5,5%','III',NULL,NULL,NULL,0,'[{"nombre":"EPYRIFENACIL","concentracion":5.5,"eiq":null}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('41661','DESEKTOR','DVA AGRO GMBH S.E.E.','GLIFOSATO 38,5%, GLUFOSINATO DE AMONIO 15%','III','Herbicida',NULL,NULL,8.89005,'[{"nombre":"GLIFOSATO","concentracion":38.5,"eiq":15.33},{"nombre":"GLUFOSINATO DE AMONIO","concentracion":15,"eiq":19.92}]'::jsonb),
 ('41660 BIO','BIOKATO','AGROBIO ARGENTINA SAU','PSEUDOMONAS FLUORESCENS + PSEUDOMONAS CHLORORAPHIS 1,8%','IV',NULL,NULL,NULL,0,'[{"nombre":"PSEUDOMONAS FLUORESCENS + PSEUDOMONAS CHLORORAPHIS","concentracion":1.8,"eiq":null}]'::jsonb),
@@ -1527,7 +1521,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('41159','ENROLL','ATANOR SOCIEDAD EN COMANDITA POR ACCIONES','AZOXISTROBINA 16%, PROTIOCONAZOLE 17,5%','IV','Fungicida',NULL,NULL,8.2228,'[{"nombre":"AZOXISTROBINA","concentracion":16,"eiq":27.33},{"nombre":"PROTIOCONAZOLE","concentracion":17.5,"eiq":22}]'::jsonb),
 ('41158','NICO SOL','VERTISOLES S.R.L','NICOSULFURON 75%','III','Herbicida',NULL,NULL,14.872499999999997,'[{"nombre":"NICOSULFURON","concentracion":75,"eiq":19.83}]'::jsonb),
 ('41157','PRO TECHXIA','AGM ARGENTINA S. A.','AZOXISTROBINA 16%, PROTIOCONAZOLE 17,5%','IV','Fungicida',NULL,NULL,8.2228,'[{"nombre":"AZOXISTROBINA","concentracion":16,"eiq":27.33},{"nombre":"PROTIOCONAZOLE","concentracion":17.5,"eiq":22}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('41156','GUERRERO FACYT 24','FACYT I + D SA','CLETODIM 24%','III','Herbicida',NULL,NULL,4.5432,'[{"nombre":"CLETODIM","concentracion":24,"eiq":18.93}]'::jsonb),
 ('41155','PRO S CLOR 96','PROTEGRAN S A','S-METOLACLORO 96%','III','Herbicida',NULL,NULL,20.7456,'[{"nombre":"S-METOLACLORO","concentracion":96,"eiq":21.61}]'::jsonb),
@@ -2029,7 +2022,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('40637','FLUMIOXAZIN FORMULAGRO','FORMULAGRO SOCIEDAD RESPONSABILIDAD LIMITADA','FLUMIOXAZIN 48%','IV','Herbicida',NULL,NULL,8.4768,'[{"nombre":"FLUMIOXAZIN","concentracion":48,"eiq":17.66}]'::jsonb),
 ('40636','KIMIE','TECNOMYL S. A.','BENZOATO DE EMAMECTINA 25%','II','Insecticida',NULL,NULL,7.625,'[{"nombre":"BENZOATO DE EMAMECTINA","concentracion":25,"eiq":30.5}]'::jsonb),
 ('40635','MANFAL 80 FALCROP','FALCROP S. A.','MANCOZEB 80%','III','Fungicida',NULL,NULL,26.296,'[{"nombre":"MANCOZEB","concentracion":80,"eiq":32.87}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('40634','VORATE SEMILLERO','UPL ARGENTINA S. A.','TIAMETOXAM 35%','IV','Insecticida',NULL,NULL,11.795,'[{"nombre":"TIAMETOXAM","concentracion":35,"eiq":33.7}]'::jsonb),
 ('40633','CUPRODUL FLO','BASF ARGENTINA S. A.','OXIDO CUPROSO 92,2%','II','Fungicida',NULL,NULL,31.043740000000003,'[{"nombre":"OXIDO CUPROSO","concentracion":92.2,"eiq":33.67}]'::jsonb),
@@ -2531,7 +2523,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('40102','ASCARISCER KILL','COMPAÑIA ASCARISCER S.A.','DELTAMETRINA ,5%','III','Insecticida',NULL,NULL,0.13565,'[{"nombre":"DELTAMETRINA","concentracion":0.5,"eiq":27.13}]'::jsonb),
 ('40101','CAMBIUM','ASOCIACION DE COOPERATIVAS ARGENTINAS - COOP. LTDA.','DIFLUFENICAN 50%','III','Herbicida',NULL,NULL,9.915,'[{"nombre":"DIFLUFENICAN","concentracion":50,"eiq":19.83}]'::jsonb),
 ('40100','NORBIZA EXTRA','SYNGENTA AGRO SOCIEDAD ANONIMA','DIFENOCONAZOLE 2,5%, FLUDIOXONIL 2,5%','III','Fungicida',NULL,NULL,1.0739999999999998,'[{"nombre":"DIFENOCONAZOLE","concentracion":2.5,"eiq":22.83},{"nombre":"FLUDIOXONIL","concentracion":2.5,"eiq":20.13}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('40099','ESPADA','RAINBOW AGROSCIENSES SA','AZOXISTROBINA 60%, CIPROCONAZOLE 24%','III','Fungicida',NULL,NULL,21.5988,'[{"nombre":"AZOXISTROBINA","concentracion":60,"eiq":27.33},{"nombre":"CIPROCONAZOLE","concentracion":24,"eiq":21.67}]'::jsonb),
 ('40098','CUPROCHEM-S','SIPSACHEM SA','OXIDO CUPROSO 56,3%','II','Fungicida',NULL,NULL,18.956210000000002,'[{"nombre":"OXIDO CUPROSO","concentracion":56.3,"eiq":33.67}]'::jsonb),
@@ -3033,7 +3024,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('39553','QUICKLY MITE KILLER','FARM CHEMICALS ARGENTINA S.R.L','SPIRODICLOFEN 24%','III',NULL,NULL,NULL,0,'[{"nombre":"SPIRODICLOFEN","concentracion":24,"eiq":null}]'::jsonb),
 ('39552','PIPER','PHILAGRO S.A','GLUFOSINATO DE AMONIO 20%','III','Herbicida',NULL,NULL,3.9840000000000004,'[{"nombre":"GLUFOSINATO DE AMONIO","concentracion":20,"eiq":19.92}]'::jsonb),
 ('39551','AGM GUAZU','AGM ARGENTINA S. A.','GLIFOSATO 66,2%','IV','Herbicida',NULL,NULL,10.14846,'[{"nombre":"GLIFOSATO","concentracion":66.2,"eiq":15.33}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('39550','CYHALOFOP CLEAN 18%','ADECO AGROPECUARIA S. A.','CIALOFOP-BUTIL 18%','III',NULL,NULL,NULL,0,'[{"nombre":"CIALOFOP-BUTIL","concentracion":18,"eiq":null}]'::jsonb),
 ('39549','EUREKA','UPL ARGENTINA S. A.','S-METOLACLORO 96%','III','Herbicida',NULL,NULL,20.7456,'[{"nombre":"S-METOLACLORO","concentracion":96,"eiq":21.61}]'::jsonb),
@@ -3535,7 +3525,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('38976','EXCEMINE','RAINBOW AGROSCIENSES SA','2,4 D 60%','II','Herbicida',NULL,NULL,11.562000000000001,'[{"nombre":"2,4 D","concentracion":60,"eiq":19.27}]'::jsonb),
 ('38973','PICLORAM ASTRO','INSUMOS AGROQUIMICOS SOCIEDAD ANONIMA','PICLORAM 38,8%','III','Herbicida',NULL,NULL,7.694039999999998,'[{"nombre":"PICLORAM","concentracion":38.8,"eiq":19.83}]'::jsonb),
 ('38972','YPF GLIFOSATO CONCENTRADO HL','TECNOMYL S. A.','GLIFOSATO 66,2%','IV','Herbicida',NULL,NULL,10.14846,'[{"nombre":"GLIFOSATO","concentracion":66.2,"eiq":15.33}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('38971','WEEDFIRE','RAINBOW AGROSCIENSES SA','FLUROXIPIR MEPTIL 28,79%','III','Herbicida',NULL,NULL,6.0459000000000005,'[{"nombre":"FLUROXIPIR MEPTIL","concentracion":28.79,"eiq":21}]'::jsonb),
 ('38970','PIRATE','BASF ARGENTINA S. A.','CLORFENAPIR 24%','II','Insecticida/Acaricida',NULL,NULL,8.7048,'[{"nombre":"CLORFENAPIR","concentracion":24,"eiq":36.27}]'::jsonb),
@@ -4037,7 +4026,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('38366','SOLARA','FMC QUIMICA S. A.','SULFENTRAZONE 50%','IV','Herbicida',NULL,NULL,11.75,'[{"nombre":"SULFENTRAZONE","concentracion":50,"eiq":23.5}]'::jsonb),
 ('38365','BORAL','FMC QUIMICA S. A.','SULFENTRAZONE 50%','IV','Herbicida',NULL,NULL,11.75,'[{"nombre":"SULFENTRAZONE","concentracion":50,"eiq":23.5}]'::jsonb),
 ('38364','LIFELINE','UPL ARGENTINA S. A.','GLUFOSINATO DE AMONIO 28%','III','Herbicida',NULL,NULL,5.5776,'[{"nombre":"GLUFOSINATO DE AMONIO","concentracion":28,"eiq":19.92}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('38363','GLIFOSATO 48 KEMSURE','AGROEMPRESA COLON S.A.','GLIFOSATO 48%','III','Herbicida',NULL,NULL,7.3584000000000005,'[{"nombre":"GLIFOSATO","concentracion":48,"eiq":15.33}]'::jsonb),
 ('38362','GLIFOSATO KEMSURE','AGROEMPRESA COLON S.A.','GLIFOSATO 40,5%','IV','Herbicida',NULL,NULL,6.2086500000000004,'[{"nombre":"GLIFOSATO","concentracion":40.5,"eiq":15.33}]'::jsonb),
@@ -4539,7 +4527,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('37650','IMAZETAPIR 10 MELTHIS','SURCROPS SRL','IMAZETAPIR 10,6%','III','Herbicida',NULL,NULL,2.0140000000000002,'[{"nombre":"IMAZETAPIR","concentracion":10.6,"eiq":19}]'::jsonb),
 ('37649','HALOXIFOP 12,5 ACTION','WECAN AGRO SA','HALOXIFOP-P METIL 12,5%','III','Herbicida',NULL,NULL,2.4375,'[{"nombre":"HALOXIFOP-P METIL","concentracion":12.5,"eiq":19.5}]'::jsonb),
 ('37647','SIRTAKI','SIPCAM ARGENTINA S.R.L.','CLOMAZONE 50%','III','Herbicida',NULL,NULL,11.565,'[{"nombre":"CLOMAZONE","concentracion":50,"eiq":23.13}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('37646','OPTIONS ADVANCE FS','NOVA S. A. U.','CAPTAN 14,8%, CARBOXIN 10%, METALAXIL ,67%, METIL TIOFANATO 5%','IV','Fungicida','FS','FS (Susp. tratamiento semillas)',6.782271000000001,'[{"nombre":"CAPTAN","concentracion":14.8,"eiq":33},{"nombre":"CARBOXIN","concentracion":10,"eiq":null},{"nombre":"METALAXIL","concentracion":0.67,"eiq":22.13},{"nombre":"METIL TIOFANATO","concentracion":5,"eiq":35}]'::jsonb),
 ('37644','POTENZA K','NUTRIEN AG SOLUTIONS ARGENTINA S. A.','GLIFOSATO 43,8%','IV','Herbicida',NULL,NULL,6.7145399999999995,'[{"nombre":"GLIFOSATO","concentracion":43.8,"eiq":15.33}]'::jsonb),
@@ -5041,7 +5028,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('36812','LUFEN 5 EC','SHARDA CROPCHEM LIMITED SUC.EMP.EXT.','LUFENURON 5%','III','Insecticida','EC','EC (Concentrado emulsionable)',1.1465,'[{"nombre":"LUFENURON","concentracion":5,"eiq":22.93}]'::jsonb),
 ('36806','ATRAZINA MACRO PROTECT 90 WG','LDC ARGENTINA S.A.','ATRAZINA 90%','IV','Herbicida','WG','WG (Granulado dispersable)',20.439,'[{"nombre":"ATRAZINA","concentracion":90,"eiq":22.71}]'::jsonb),
 ('36805','IMAZETAPIR 75 AGM','AGM ARGENTINA S. A.','IMAZETAPIR 75%','III','Herbicida',NULL,NULL,14.25,'[{"nombre":"IMAZETAPIR","concentracion":75,"eiq":19}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('36804','PARAQUAT PHILAGRO','PHILAGRO S.A','PARAQUAT DICLORURO 27,6%','III','Herbicida',NULL,NULL,10.50732,'[{"nombre":"PARAQUAT DICLORURO","concentracion":27.6,"eiq":38.07}]'::jsonb),
 ('36803','QUIZALOFOP FALCROP','FALCROP S. A.','QUIZALOFOP-P ETIL 1,8%','III','Herbicida',NULL,NULL,0.37494,'[{"nombre":"QUIZALOFOP-P ETIL","concentracion":1.8,"eiq":20.83}]'::jsonb),
@@ -5543,7 +5529,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('35922','IMIDACLOPRID SHARDA 70 WG','SHARDA CROPCHEM LIMITED SUC.EMP.EXT.','IMIDACLOPRID 70%','II','Insecticida','WG','WG (Granulado dispersable)',25.697000000000003,'[{"nombre":"IMIDACLOPRID","concentracion":70,"eiq":36.71}]'::jsonb),
 ('35921','MANCONYL DVA','DVA AGRO GMBH S.E.E.','MANCOZEB 64%, METALAXIL 8%','III','Fungicida',NULL,NULL,22.807199999999998,'[{"nombre":"MANCOZEB","concentracion":64,"eiq":32.87},{"nombre":"METALAXIL","concentracion":8,"eiq":22.13}]'::jsonb),
 ('35919','HG','HERRERA GUSTAVO CARLOS','ALCOHOL GRASO ETOXILADO 30%','IV','Coadyuvante',NULL,NULL,0,'[{"nombre":"ALCOHOL GRASO ETOXILADO","concentracion":30,"eiq":null}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('35914','SALUZI SEMILLERO','ROTAM DE ARGENTINA AGROQUIMICA SRL','IMIDACLOPRID 60%','II','Insecticida',NULL,NULL,22.026,'[{"nombre":"IMIDACLOPRID","concentracion":60,"eiq":36.71}]'::jsonb),
 ('35905','NISON 70 WS','AGROFINA S A','ACETAMIPRID 70%','II','Insecticida','WS','WS (Polvo para semillas)',17.381,'[{"nombre":"ACETAMIPRID","concentracion":70,"eiq":24.83}]'::jsonb),
@@ -6045,7 +6030,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('34627','ICARUS � EC','ROTAM DE ARGENTINA AGROQUIMICA SRL','TEBUCONAZOLE 25%','II','Fungicida','EC','EC (Concentrado emulsionable)',6.3325,'[{"nombre":"TEBUCONAZOLE","concentracion":25,"eiq":25.33}]'::jsonb),
 ('34626','ADAMA MASTERCOP','ADAMA ARGENTINA SOCIEDAD ANONIMA','SULFATO DE COBRE PENTAHIDRATADO 21,4%','III','Fungicida',NULL,NULL,7.20538,'[{"nombre":"SULFATO DE COBRE PENTAHIDRATADO","concentracion":21.4,"eiq":33.67}]'::jsonb),
 ('34625','ROSULFURON�WG','ROTAM DE ARGENTINA AGROQUIMICA SRL','METSULFURON METIL 60%','IV','Herbicida',NULL,NULL,12.6,'[{"nombre":"METSULFURON METIL","concentracion":60,"eiq":21}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('34620','METSURAM WP','ROTAM DE ARGENTINA AGROQUIMICA SRL','METSULFURON METIL 60%','III','Herbicida','WP','WP (Polvo mojable)',12.6,'[{"nombre":"METSULFURON METIL","concentracion":60,"eiq":21}]'::jsonb),
 ('34618','ALLWET-HUMECTANTE-ADHERENTE-ANTIDERIVA-ANTIEVAPORANTE','QUIMADH SOCIEDAD DE RESPONSABILIDAD LIMITADA','2,2′,2″- NITRILOTRIETANOL ALQUILARIL-SULFONATO LINEAL.ISÓMEROS DE MONOALQUIL HIDROXIBENCENO ETOXILADO 34%','IV',NULL,NULL,NULL,0,'[{"nombre":"2,2′,2″- NITRILOTRIETANOL ALQUILARIL-SULFONATO LINEAL.ISÓMEROS DE MONOALQUIL HIDROXIBENCENO ETOXILADO","concentracion":34,"eiq":null}]'::jsonb),
@@ -6547,7 +6531,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('33128','FRUTELF RR','TOTALENERGIES MARKETING ARGENTINA S. A.','ACEITE MINERAL 85%, ACEITE MINERAL PARAFINICO 85%','IV','Coadyuvante',NULL,NULL,4.25,'[{"nombre":"ACEITE MINERAL","concentracion":85,"eiq":5},{"nombre":"ACEITE MINERAL PARAFINICO","concentracion":85,"eiq":null}]'::jsonb),
 ('33127','AGRITELF','TOTALENERGIES MARKETING ARGENTINA S. A.','ACEITE MINERAL 85%','IV','Coadyuvante',NULL,NULL,4.25,'[{"nombre":"ACEITE MINERAL","concentracion":85,"eiq":5}]'::jsonb),
 ('33126','ELF PURESPRAY','TOTALENERGIES MARKETING ARGENTINA S. A.','ACEITE MINERAL 85%','IV','Coadyuvante',NULL,NULL,4.25,'[{"nombre":"ACEITE MINERAL","concentracion":85,"eiq":5}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('33125','ELF PURESPRAY 10E','TOTALENERGIES MARKETING ARGENTINA S. A.','ACEITE MINERAL 85%','IV','Coadyuvante',NULL,NULL,4.25,'[{"nombre":"ACEITE MINERAL","concentracion":85,"eiq":5}]'::jsonb),
 ('33124','FRUTELF I','TOTALENERGIES MARKETING ARGENTINA S. A.','ACEITE MINERAL 85%','IV','Coadyuvante',NULL,NULL,4.25,'[{"nombre":"ACEITE MINERAL","concentracion":85,"eiq":5}]'::jsonb),
@@ -7049,7 +7032,6 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('SE-293','DIFLUFENICAN SE','GLEBA S A','DIFLUFENICAN 50%','III','Herbicida',NULL,NULL,9.915,'[{"nombre":"DIFLUFENICAN","concentracion":50,"eiq":19.83}]'::jsonb),
 ('SE-292','FIPRONIL + TIAMETOXAM SE','GLEBA S A','FIPRONIL 19%, TIAMETOXAM 35%','II','Insecticida',NULL,NULL,18.6027,'[{"nombre":"FIPRONIL","concentracion":19,"eiq":35.83},{"nombre":"TIAMETOXAM","concentracion":35,"eiq":33.7}]'::jsonb),
 ('SE-289','RIZOSPRAY LPU 200','RIZOBACTER ARGENTINA S A','ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE VEGETAL 70%','IV','Coadyuvante',NULL,NULL,0,'[{"nombre":"ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE VEGETAL","concentracion":70,"eiq":null}]'::jsonb);
-
 INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, banda, uso, formulacion_cod, formulacion, eiq, activos) VALUES
 ('SE-288','QUID OIL','RIZOBACTER ARGENTINA S A','ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE VEGETAL 70%','IV','Coadyuvante',NULL,NULL,0,'[{"nombre":"ESTERES METILICOS DE ACIDOS GRASOS DE ACEITE VEGETAL","concentracion":70,"eiq":null}]'::jsonb),
 ('SE-287','MONCEREN 25 SC','BROMETAN S. R. L.','PENCICURON 25%','IV',NULL,'SC','SC (Susp. concentrada)',0,'[{"nombre":"PENCICURON","concentracion":25,"eiq":null}]'::jsonb),
@@ -7285,5 +7267,4 @@ INSERT INTO padron_fitosanitarios (registro, marca, empresa, activos_texto, band
 ('LJ 00082','BABOSIL PELLETS','NINIVE SOCIEDAD ANONIMA COM IND FIN INM Y AGROPECUARIA',NULL,'',NULL,NULL,NULL,0,'[]'::jsonb),
 ('LJ 00069','DELENTE HERBICIDA TOTAL','DELENTE S. R. L.',NULL,'',NULL,NULL,NULL,0,'[]'::jsonb),
 ('LJ 00068','CYGON 1,5','MENDIZABAL FERRARO Y LARRINAGA S R L',NULL,'',NULL,NULL,NULL,0,'[]'::jsonb);
-
 COMMIT;
