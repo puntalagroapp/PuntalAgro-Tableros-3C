@@ -20,6 +20,8 @@
     token = s && s.token;
   } catch (e) {}
   if (!token) { location.replace('login.html'); return; }
+  // Banner de mantenimiento programado (todas las páginas con sesión).
+  document.write('<script src="js/mantenimiento.js"><\/script>');
 
   var root = document.documentElement;
   root.className += ' pa-validando';

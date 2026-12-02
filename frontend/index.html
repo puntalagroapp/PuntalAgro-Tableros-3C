@@ -435,6 +435,14 @@ table, .num, .cnt, input[type=number]{font-variant-numeric:tabular-nums}
           <span class="t-desc">Archivos y links del equipo Puntal para consultoría.</span>
         </a>
 
+        <a class="tool" id="card-mantenimiento" style="display:none" href="mantenimiento.html" title="Programa un mantenimiento: avisa a los usuarios con un banner, les cierra la sesión a la hora indicada y bloquea el ingreso hasta que termina.">
+          <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span>
+          <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span class="t-cat">Configuración</span>
+          <span class="t-name">Mantenimiento programado</span>
+          <span class="t-desc">Aviso a los usuarios y cierre de sesiones para actualizar.</span>
+        </a>
+
         <a class="tool" id="card-carga-excel" style="display:none" href="cargar_datos.html" title="Carga los datos reales de una empresa desde sus Excel: Plan de Uso del Suelo (lotes y actividades por campaña) y Registro de Labores e Insumos (insumos, depósitos, stock, movimientos y órdenes de trabajo). Reemplaza lo que esa empresa tenga cargado.">
           <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
           <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -772,6 +780,8 @@ function aplicarCtx(ctx) {
   if (cardHerrExt) cardHerrExt.style.display = esHerrExt ? '' : 'none';
   var cardHerrInt = document.getElementById('card-herramientas-internas');
   if (cardHerrInt) cardHerrInt.style.display = esHerrExt ? '' : 'none';
+  var cardMant = document.getElementById('card-mantenimiento');
+  if (cardMant) cardMant.style.display = esHerrExt ? '' : 'none';
   var cardCargaExcel = document.getElementById('card-carga-excel');
   if (cardCargaExcel) cardCargaExcel.style.display = esAdminEstructura ? '' : 'none';
 

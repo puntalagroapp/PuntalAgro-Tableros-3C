@@ -78,15 +78,11 @@ const mig = `-- Migración: padrón de fitosanitarios (SENASA) para el alta de i
 -- Catálogo global de solo lectura: el alta de insumos lo usa para precargar nombre,
 -- formulación, principios activos, banda y EIQ. Reemplaza el padrón entero; los
 -- insumos ya cargados no se tocan. Se puede volver a correr.
-
+-- Sin líneas en blanco: DBeaver las toma como fin de sentencia y corta el script.
 BEGIN;
-
 ${DDL}
-
 TRUNCATE padron_fitosanitarios;
-
-${inserts.join('\n\n')}
-
+${inserts.join('\n')}
 COMMIT;
 `;
 fs.writeFileSync(migPath, mig);
@@ -94,7 +90,6 @@ const initPath = path.join(path.dirname(migPath), '..', 'init_padron_fitosanitar
 fs.writeFileSync(initPath, `-- Padrón de fitosanitarios para una base nueva (Docker corre este archivo después de
 -- init.sql, por orden alfabético). Generado desde "${fuente}" (${valores.length} productos)
 -- por database/tools/padron_fitosanitarios_a_sql.js; mismo contenido que la migración.
-
-${inserts.join('\n\n')}
+${inserts.join('\n')}
 `);
 console.log('OK:', valores.length, 'productos →', migPath, 'y', initPath);
