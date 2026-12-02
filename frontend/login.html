@@ -97,10 +97,25 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
 
 </div>
 
-<div class="ver">Versión v2026-10-31 12:10 · BUILD 1</div>
+<div class="ver" id="ver"></div>
 
 <script src="js/api.js"></script>
 <script>
+// Versión instalada (commit de git que sirve el servidor).
+(function () {
+  var x = new XMLHttpRequest();
+  x.open('GET', '/api/version', true);
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4 || x.status !== 200) return;
+    var v = null; try { v = JSON.parse(x.responseText); } catch (e) {}
+    var el = document.getElementById('ver');
+    if (!v || !v.commit || !el) return;
+    var t = 'Versión ' + v.commit;
+    if (v.fecha) { var d = new Date(v.fecha); t += ' · ' + (d.getDate()<10?'0':'') + d.getDate() + '/' + (d.getMonth()<9?'0':'') + (d.getMonth()+1) + '/' + d.getFullYear(); }
+    el.textContent = t;
+  };
+  x.send();
+})();
 // Mantenimiento programado (js/mantenimiento.js llama a paOnMantenimiento).
 function _hhmm(iso){ var d=new Date(iso); return (d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes(); }
 function _fechaCorta(iso){ var d=new Date(iso); return (d.getDate()<10?'0':'')+d.getDate()+'/'+(d.getMonth()<9?'0':'')+(d.getMonth()+1); }
