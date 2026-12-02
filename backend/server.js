@@ -835,6 +835,42 @@ app.get('/api/context', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/auth/login   { email, password }
 // ─────────────────────────────────────────────────────────────────────────────
+// Versión instalada (commit de git), para el pie del login. Lee el .git del
+// repo montado de solo lectura en /usr/src/repo-git (docker-compose.yml); sin
+// el montaje, o en otro entorno, prueba ../.git y si no hay nada devuelve null.
+function leerVersion() {
+  const zlib = require('zlib');
+  const dirs = ['/usr/src/repo-git', path.join(__dirname, '..', '.git')];
+  for (const dir of dirs) {
+    try {
+      let head = fs.readFileSync(path.join(dir, 'HEAD'), 'utf8').trim();
+      let sha = head;
+      const m = /^ref:\s*(.+)$/.exec(head);
+      if (m) {
+        const refPath = path.join(dir, m[1]);
+        if (fs.existsSync(refPath)) sha = fs.readFileSync(refPath, 'utf8').trim();
+        else {
+          const packed = fs.readFileSync(path.join(dir, 'packed-refs'), 'utf8');
+          const linea = packed.split('\n').find(l => l.endsWith(' ' + m[1]));
+          sha = linea ? linea.split(' ')[0] : '';
+        }
+      }
+      if (!/^[0-9a-f]{40}$/.test(sha)) continue;
+      let fecha = null;
+      try { // fecha del commit (solo si el objeto está suelto, no empaquetado)
+        const obj = zlib.inflateSync(fs.readFileSync(path.join(dir, 'objects', sha.slice(0, 2), sha.slice(2)))).toString('utf8');
+        const c = /\ncommitter .*> (\d+) [+-]\d{4}\n/.exec(obj);
+        if (c) fecha = new Date(Number(c[1]) * 1000).toISOString();
+      } catch (e) { /* empaquetado: sin fecha */ }
+      return { commit: sha.slice(0, 7), fecha };
+    } catch (e) { /* probar el siguiente */ }
+  }
+  return null;
+}
+app.get('/api/version', (req, res) => {
+  res.json(leerVersion() || { commit: null, fecha: null });
+});
+
 app.post('/api/auth/login', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress;
   if (loginRateLimitExcedido(ip)) {
