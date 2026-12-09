@@ -180,6 +180,7 @@ tr.sec-head .sec-count{color:var(--muted);font-weight:600;letter-spacing:0;text-
     <div class="nav-item" data-cat="ambientes" onclick="seleccionarCat('ambientes')">Ambientes</div>
     <div class="nav-item" data-cat="usos" onclick="seleccionarCat('usos')">Usos</div>
     <div class="nav-item" data-cat="tenencias" onclick="seleccionarCat('tenencias')">Tenencia</div>
+    <div class="nav-item" data-cat="categhac" onclick="seleccionarCat('categhac')">Categorías de hacienda</div>
     <div class="nav-item" data-cat="especies" onclick="seleccionarCat('especies')">Especies / Granos</div>
     <div class="nav-item" data-cat="unidades" onclick="seleccionarCat('unidades')">Unidades</div>
   </div>
@@ -323,6 +324,21 @@ tr.sec-head .sec-count{color:var(--muted);font-weight:600;letter-spacing:0;text-
     </div>
 
     <!-- VISTA ESPECIES / GRANOS -->
+    <!-- VISTA CATEGORÍAS DE HACIENDA (global Puntal, cliente BUILD 13) -->
+    <div id="vista-categhac" style="display:none" data-scope="global">
+      <div class="panel-head">
+        <h2>Categorías de hacienda</h2>
+        <button class="btn" onclick="abrirModalCh()">+ Nuevo</button>
+      </div>
+      <span class="msg" id="msg-lista-categhac"></span>
+      <table id="tbl-ch">
+        <thead><tr><th style="text-align:right">Orden</th><th>Categoría</th><th style="text-align:right">Movimientos</th><th>Estado</th><th class="row-actions"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="empty-ch" style="display:none">No hay categorías de hacienda cargadas.</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5">Catálogo general: las mismas categorías para todas las empresas. Las usa el Registro de Pastoreos al cargar hacienda. Una categoría con movimientos no se elimina: se da de baja y deja de ofrecerse para cargas nuevas.</div>
+    </div>
+
     <div id="vista-especies" style="display:none" data-scope="global">
       <div class="panel-head">
         <h2>Especies / Granos</h2>
@@ -623,6 +639,26 @@ tr.sec-head .sec-count{color:var(--muted);font-weight:600;letter-spacing:0;text-
       <button class="btn-out" onclick="cerrarModalEsp()">Cancelar</button>
       <button class="btn-out del" id="btn-del-esp" style="display:none" onclick="eliminarEsp()">Eliminar</button>
       <span class="msg" id="msg-esp"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Modal CATEGORÍA DE HACIENDA -->
+<div class="overlay" id="overlay-ch">
+  <div class="modal">
+    <h3 id="modal-ch-title">Nueva categoría de hacienda</h3>
+    <div class="grid2">
+      <div class="fld full"><label>Nombre</label><input id="ch-nombre" maxlength="40"></div>
+      <div class="fld"><label>Orden <span class="opt">(posición en las listas)</span></label><input id="ch-orden" type="number" step="1" min="1" max="999" inputmode="numeric"></div>
+      <div class="fld"><label>Estado</label>
+        <select id="ch-activo" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:13px"><option value="1">Activa</option><option value="0">De baja</option></select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="guardarCh()">Guardar</button>
+      <button class="btn-out" onclick="cerrarModalCh()">Cancelar</button>
+      <button class="btn-out del" id="btn-del-ch" style="display:none" onclick="eliminarCh()">Eliminar</button>
+      <span class="msg" id="msg-ch"></span>
     </div>
   </div>
 </div>
@@ -1007,7 +1043,7 @@ function habilitarGuardar(){
 }
 
 // Navegación
-var VISTAS = ['terceros','choferes','socios','depositos','labores','cultivos','ambientes','usos','tenencias','especies','unidades','insumos','categorias','formul','ppioactivo','modosacc'];
+var VISTAS = ['terceros','choferes','socios','depositos','labores','cultivos','ambientes','usos','tenencias','categhac','especies','unidades','insumos','categorias','formul','ppioactivo','modosacc'];
 
 function seleccionarCat(c){
   if(msgVista()) limpiarMsg(msgVista());
@@ -1028,6 +1064,7 @@ function seleccionarCat(c){
   else if(c==='ambientes') cargarAmbientes(renderAmbientes);
   else if(c==='usos')      renderUsos();
   else if(c==='tenencias') renderTenencias();
+  else if(c==='categhac')  recargarCh(renderCh);
   else if(c==='especies')  renderEspecies();
   else if(c==='unidades')  renderUnidades();
   else if(c==='insumos')   cargarInsumos(renderInsumos);
@@ -1828,6 +1865,61 @@ function eliminarEsp(id){
   if(!confirm('¿Eliminar esta especie?'))return;
   apiDelete('/api/maestros/especies/'+encodeURIComponent(t),function(err){
     resultadoBorrado(err,!id,'msg-esp',cerrarModalEsp,function(){ recargarEspecies(renderEspecies); });
+  });
+}
+
+/* ---- CATEGORÍAS DE HACIENDA (global Puntal, cliente BUILD 13) ----
+   3 capas: tabla categorias_hacienda (la misma que usa el Registro de Pastoreos),
+   GET/PUT/DELETE /api/categorias-hacienda; solo admin_general escribe.
+   El conteo de movimientos lo trae el servidor (todas las empresas). */
+var _cathac=[], editCh=null;
+function recargarCh(then){
+  apiGet('/api/categorias-hacienda',function(err,lista){ if(err){ marcarError(msgVista(),err.error||'Error al cargar las categorías.'); } _cathac=lista||[]; if(then)then(); });
+}
+function renderCh(){
+  var tb=document.querySelector('#tbl-ch tbody'); tb.innerHTML='';
+  for(var i=0;i<_cathac.length;i++){(function(c){
+    var tr=document.createElement('tr'); if(c.activo===false) tr.style.color='var(--muted)';
+    tr.innerHTML='<td style="text-align:right;font-variant-numeric:tabular-nums">'+(c.orden||'—')+'</td><td><strong>'+esc(c.nombre)+'</strong></td>'+
+      '<td style="text-align:right;font-variant-numeric:tabular-nums">'+(c.movimientos||0).toLocaleString('es-AR')+'</td>'+
+      '<td>'+(c.activo===false?'De baja':'Activa')+'</td>'+
+      '<td class="row-actions"><button class="btn-act-edit" title="Editar" onclick="editarCh(\''+esc(c.id)+'\')">✎</button>'+
+      (c.movimientos?'':'<button class="btn-act-del" title="Eliminar" onclick="eliminarCh(\''+esc(c.id)+'\')">×</button>')+'</td>';
+    tb.appendChild(tr);
+  })(_cathac[i]);}
+  document.getElementById('empty-ch').style.display=_cathac.length?'none':'block';
+  document.getElementById('tbl-ch').style.display=_cathac.length?'':'none';
+}
+function chDe(id){ for(var i=0;i<_cathac.length;i++){ if(_cathac[i].id===id) return _cathac[i]; } return null; }
+function abrirModalCh(){ editCh=null; var mx=0; for(var i=0;i<_cathac.length;i++) if((_cathac[i].orden||0)>mx) mx=_cathac[i].orden;
+  document.getElementById('modal-ch-title').textContent='Nueva categoría de hacienda'; document.getElementById('ch-nombre').value=''; document.getElementById('ch-orden').value=mx+1; document.getElementById('ch-activo').value='1';
+  document.getElementById('btn-del-ch').style.display='none'; limpiarMsg(document.getElementById('msg-ch')); habilitarGuardarCh(); document.getElementById('overlay-ch').className='overlay open'; }
+function editarCh(id){ var x=chDe(id); if(!x) return; editCh=id;
+  document.getElementById('modal-ch-title').textContent='Editar categoría de hacienda'; document.getElementById('ch-nombre').value=x.nombre||''; document.getElementById('ch-orden').value=x.orden||''; document.getElementById('ch-activo').value=(x.activo===false?'0':'1');
+  document.getElementById('btn-del-ch').style.display=x.movimientos?'none':''; limpiarMsg(document.getElementById('msg-ch')); habilitarGuardarCh(); document.getElementById('overlay-ch').className='overlay open'; }
+function habilitarGuardarCh(){ var b=document.querySelector('#overlay-ch .modal-actions .btn'); if(b) b.disabled=false; }
+function cerrarModalCh(){ document.getElementById('overlay-ch').className='overlay'; }
+function guardarCh(){
+  var n=vOracion(document.getElementById('ch-nombre').value);
+  var e=vReq(n,'el nombre'); if(e){ vErr('msg-ch',e); return; }
+  e=vMax(n,40,'Nombre'); if(e){ vErr('msg-ch',e); return; }
+  var o=parseInt(document.getElementById('ch-orden').value,10); if(isNaN(o)||o<1){ vErr('msg-ch','El orden tiene que ser un número entero mayor que cero.'); return; }
+  if(vDuplicado(_cathac, n, function(it){return it.nombre;}, editCh)){ vErr('msg-ch','Ya existe una categoría con ese nombre.'); return; }
+  var act=document.getElementById('ch-activo').value!=='0';
+  var id=editCh||('cat_'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36));
+  deshabilitarGuardar();
+  apiPut('/api/categorias-hacienda/'+encodeURIComponent(id),{nombre:n,orden:o,activo:act},function(err){
+    if(err){habilitarGuardar();vErr('msg-ch',err.error||'Error al guardar.');return;}
+    guardadoOk('msg-ch','Categoría guardada con éxito.',cerrarModalCh,function(){recargarCh(renderCh);});
+  });
+}
+function eliminarCh(id){
+  var t=id||editCh; if(!t) return;
+  limpiarMsg(msgVista());
+  var x=chDe(t); if(x&&x.movimientos){ marcarError(msgVista(),'La categoría tiene movimientos de hacienda: dala de baja en lugar de eliminarla.'); return; }
+  if(!confirm('¿Eliminar esta categoría de hacienda?'))return;
+  apiDelete('/api/categorias-hacienda/'+encodeURIComponent(t),function(err){
+    resultadoBorrado(err,!id,'msg-ch',cerrarModalCh,function(){ recargarCh(renderCh); });
   });
 }
 
