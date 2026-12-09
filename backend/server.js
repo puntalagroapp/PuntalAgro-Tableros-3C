@@ -60,7 +60,7 @@ app.use(cors({
 // de registros diarios: esas rutas aceptan más que el resto.
 const jsonChico = express.json({ limit: '2mb' });
 const jsonGrande = express.json({ limit: '40mb' });
-app.use((req, res, next) => ((req.path.indexOf('/api/carga-excel/') === 0 || req.path === '/api/lotes-geo' || req.path === '/api/lluvias/registros') ? jsonGrande : jsonChico)(req, res, next));
+app.use((req, res, next) => ((req.path.indexOf('/api/carga-excel/') === 0 || req.path === '/api/lotes-geo' || req.path === '/api/lluvias/registros' || req.path === '/api/psf/guardar') ? jsonGrande : jsonChico)(req, res, next));
 
 // ── RATE LIMITING (en memoria, login) ───────────────────────────────────────
 const _loginRateMap = new Map();
@@ -4522,6 +4522,136 @@ app.delete('/api/lluvias/fuera-servicio/:id', async (req, res) => {
   } catch (err) {
     console.error('/api/lluvias/fuera-servicio DELETE error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROGRAMA DE SIEMBRA Y FERTILIZACIÓN (programa_siembra_fertilizacion.html, migración 032)
+// Todo es por empresa. ver lee; cargar crea, edita y borra (el tablero del
+// cliente no distingue niveles para borrar). La programación de siembra y la
+// fertilización de un lote solo las ve y toca quien tiene habilitado su campo.
+// El tablero guarda por diferencias: cada guardado manda los registros que
+// cambiaron y los ids que se borraron, en una transacción (o todo o nada);
+// así dos usuarios editando lotes distintos no se pisan.
+// ─────────────────────────────────────────────────────────────────────────────
+const PSF_HERR = 'ProgramaSiembra';   // el cliente conserva el id de la versión vieja
+const PSF_COL = {   // colección del tablero → tabla, y qué columnas extra lleva
+  partidas:    { tabla: 'psf_partidas',       campania: false, lote: false },
+  fertProd:    { tabla: 'psf_fert_productos', campania: false, lote: false },
+  sembradoras: { tabla: 'psf_sembradoras',    campania: true,  lote: false },
+  rangos:      { tabla: 'psf_rangos',         campania: true,  lote: false },
+  siembra:     { tabla: 'psf_siembra',        campania: true,  lote: true },
+  fert:        { tabla: 'psf_fert',           campania: true,  lote: true }
+};
+
+async function permisoPsf(req, res, empresaId, nivel) {
+  const sesion = await obtenerSesion(req);
+  if (!sesion) { res.status(401).json({ error: 'No autenticado' }); return null; }
+  if (!empresaId) { res.status(400).json({ error: 'Falta empresaId' }); return null; }
+  const permiso = await permisoDeSesion(sesion, empresaId);
+  if (!permiso) { res.status(403).json({ error: 'Sin acceso a esta empresa' }); return null; }
+  if (!puedeEnHerramienta(permiso, PSF_HERR, 'ver')) { res.status(403).json({ error: 'Tu usuario no tiene acceso al Programa de Siembra y Fertilización' }); return null; }
+  if (!puedeEnHerramienta(permiso, PSF_HERR, nivel)) { res.status(403).json({ error: 'Tu usuario tiene permiso solo de consulta.' }); return null; }
+  return permiso;
+}
+// lote_id → campo_id de los lotes de la empresa
+async function psfLotes(db, empresaId) {
+  const r = await db.query('SELECT id, campo_id FROM lotes WHERE empresa_id = $1', [empresaId]);
+  const out = {};
+  for (const l of r.rows) out[l.id] = l.campo_id;
+  return out;
+}
+
+app.get('/api/psf', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoPsf(req, res, empresaId, 'ver');
+    if (!permiso) return;
+    const lotes = await psfLotes(pool, empresaId);
+    const out = {};
+    for (const k of Object.keys(PSF_COL)) {
+      const c = PSF_COL[k];
+      const r = await pool.query(`SELECT datos${c.lote ? ', lote_id' : ''} FROM ${c.tabla} WHERE empresa_id = $1 ORDER BY id`, [empresaId]);
+      out[k] = r.rows.filter(x => !c.lote || !x.lote_id || campoHabilitado(permiso, lotes[x.lote_id])).map(x => x.datos);
+    }
+    const cfg = await pool.query('SELECT datos FROM psf_config WHERE empresa_id = $1', [empresaId]);
+    out.cfg = cfg.rows.length ? cfg.rows[0].datos : null;
+    res.json(out);
+  } catch (err) {
+    console.error('/api/psf GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guardado en tanda. body: { empresaId, cambios: { <colección>: { upsert:[registro], borrar:[id] } }, cfg? }
+app.post('/api/psf/guardar', async (req, res) => {
+  const b = req.body || {};
+  const empresaId = b.empresaId;
+  const cambios = (b.cambios && typeof b.cambios === 'object') ? b.cambios : {};
+  let client = null;
+  try {
+    const permiso = await permisoPsf(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const cols = Object.keys(cambios);
+    for (const k of cols) if (!PSF_COL[k]) return res.status(400).json({ error: 'Colección desconocida: ' + k });
+    if (!cols.length && b.cfg === undefined) return res.status(400).json({ error: 'No hay cambios para guardar.' });
+    let total = 0;
+    for (const k of cols) {
+      const ch = cambios[k] || {};
+      if ((ch.upsert && !Array.isArray(ch.upsert)) || (ch.borrar && !Array.isArray(ch.borrar))) return res.status(400).json({ error: 'Formato de cambios inválido.' });
+      for (const x of ch.upsert || []) {
+        if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id) return res.status(400).json({ error: 'Hay un registro sin id.' });
+      }
+      total += (ch.upsert || []).length + (ch.borrar || []).length;
+    }
+    if (total > 20000) return res.status(400).json({ error: 'Demasiados registros en un solo guardado.' });
+    if (b.cfg !== undefined && (b.cfg === null || typeof b.cfg !== 'object' || Array.isArray(b.cfg))) return res.status(400).json({ error: 'Configuración inválida.' });
+
+    const lotes = await psfLotes(pool, empresaId);
+    const loteOk = id => !id || (Object.prototype.hasOwnProperty.call(lotes, id) && campoHabilitado(permiso, lotes[id]));
+
+    client = await pool.connect();
+    await client.query('BEGIN');
+    for (const k of cols) {
+      const c = PSF_COL[k], ch = cambios[k] || {};
+      const borrar = (ch.borrar || []).map(String);
+      if (borrar.length) {
+        if (c.lote) {
+          const ex = await client.query(`SELECT lote_id FROM ${c.tabla} WHERE empresa_id = $1 AND id = ANY($2)`, [empresaId, borrar]);
+          if (ex.rows.some(x => !loteOk(x.lote_id))) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'Tu usuario no tiene habilitado el campo de alguno de esos lotes.' }); }
+        }
+        await client.query(`DELETE FROM ${c.tabla} WHERE empresa_id = $1 AND id = ANY($2)`, [empresaId, borrar]);
+      }
+      for (const x of ch.upsert || []) {
+        const loteId = c.lote ? (x.loteId || null) : null;
+        if (c.lote) {
+          if (!loteOk(loteId)) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'El lote ' + (x.lote || loteId) + ' no es de esta empresa o tu usuario no tiene habilitado su campo.' }); }
+          const ex = await client.query(`SELECT lote_id FROM ${c.tabla} WHERE empresa_id = $1 AND id = $2`, [empresaId, x.id]);
+          if (ex.rows.length && !loteOk(ex.rows[0].lote_id)) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'Tu usuario no tiene habilitado el campo de ese lote.' }); }
+        }
+        const colsSql = ['id', 'empresa_id', 'datos'], vals = [x.id, empresaId, JSON.stringify(x)];
+        if (c.campania) { colsSql.push('campania'); vals.push(String(x.campania || '')); }
+        if (c.lote) { colsSql.push('lote_id'); vals.push(loteId); }
+        const ph = vals.map((_, i) => '$' + (i + 1)).join(',');
+        const upd = colsSql.slice(2).map(n => `${n}=EXCLUDED.${n}`).join(', ');
+        await client.query(`INSERT INTO ${c.tabla} (${colsSql.join(',')}) VALUES (${ph}) ON CONFLICT (id, empresa_id) DO UPDATE SET ${upd}`, vals);
+      }
+    }
+    if (b.cfg !== undefined) {
+      const cfg = Object.assign({}, b.cfg);
+      delete cfg.cerradas;   // preferencia visual: queda en el navegador de cada usuario
+      await client.query(
+        `INSERT INTO psf_config (empresa_id, datos) VALUES ($1, $2)
+         ON CONFLICT (empresa_id) DO UPDATE SET datos = EXCLUDED.datos`, [empresaId, JSON.stringify(cfg)]);
+    }
+    await client.query('COMMIT');
+    res.json({ ok: true });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    console.error('/api/psf/guardar POST error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
   }
 });
 

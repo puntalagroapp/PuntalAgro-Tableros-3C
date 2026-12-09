@@ -384,6 +384,61 @@ CREATE TABLE pluviometros_fuera_servicio (
 );
 CREATE INDEX idx_pluv_fs_pluviometro ON pluviometros_fuera_servicio(pluviometro_id);
 
+-- Programa de Siembra y Fertilización (programa_siembra_fertilizacion.html, migración 032).
+-- Todo por empresa; el registro del tablero va en datos (JSONB).
+CREATE TABLE psf_partidas (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_partidas_empresa ON psf_partidas(empresa_id);
+CREATE TABLE psf_fert_productos (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_fert_productos_empresa ON psf_fert_productos(empresa_id);
+CREATE TABLE psf_sembradoras (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_sembradoras_empresa ON psf_sembradoras(empresa_id, campania);
+CREATE TABLE psf_rangos (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_rangos_empresa ON psf_rangos(empresa_id, campania);
+CREATE TABLE psf_siembra (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    lote_id     TEXT,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_siembra_empresa ON psf_siembra(empresa_id, campania);
+CREATE TABLE psf_fert (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    lote_id     TEXT,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_fert_empresa ON psf_fert(empresa_id, campania);
+CREATE TABLE psf_config (
+    empresa_id  TEXT PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
+    datos       JSONB NOT NULL DEFAULT '{}'
+);
+
 
 -- Locking pesimista de registros: evita que dos usuarios de la MISMA empresa
 -- pisen el mismo registro editando a la vez (concurrencia entre empresas
@@ -1122,7 +1177,7 @@ INSERT INTO herramientas (id, nombre, descripcion, tipo, url, dominio, asignable
     ('tablero_evolucion',  'Evolución de Variables',         'IPC, tipo de cambio y contexto macro',                 'propia',  'tablero_evolucion.html',  'Contexto',     true),
     ('tablero_insumos_ot', 'Registro de Labores e Insumos',  'OTs, movimientos de stock y fitosanitarios',          'propia',  'tablero_insumos_ot.html', 'Operativo',    true),
     ('tablero_uso_suelo',  'Plan de Uso del Suelo',          'Actividades por lote, campaña y superficie',           'propia',  'tablero_uso_suelo.html',  'Planificación',true),
-    ('ProgramaSiembra',    'Programa de Siembra',            'Planificación de siembra por lote y campaña',          'propia',  'ProgramaSiembra.html',    'Planificación',true),
+    ('ProgramaSiembra','Programa de Siembra y Fertilización','Programación de siembra por lote (partidas, densidad por ambiente, rangos de fecha, sembradoras) y de fertilización a partir del análisis de suelo. Necesidad de semilla e insumos.','propia','programa_siembra_fertilizacion.html','Planificación',true),
     ('tablero_hacienda',   'Tablero de Relaciones Ganaderas','Manejo ganadero y carga animal',                       'propia',  'tablero_hacienda.html',   'Ganadería',    true),
     ('tablero_labores',    'Precio de Labores y Fletes',     'Referencia de tarifas CATAC y labores por campaña',    'propia',  'tablero_labores.html',    'Operativo',    true),
     ('Fitosanitarios',     'Fitosanitarios',                  'Registro y auditoría de aplicaciones fitosanitarias', 'propia',  'Fitosanitarios.html',     'Operativo',    true),
@@ -2358,7 +2413,8 @@ INSERT INTO migrations (migration, batch) VALUES
     ('028_sesion_inactividad', 1),
     ('029_padron_fitosanitarios', 1),
     ('030_mantenimiento', 1),
-    ('031_tabla_migrations', 1);
+    ('031_tabla_migrations', 1),
+    ('032_programa_siembra_fertilizacion', 1);
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- FIN DEL SCRIPT

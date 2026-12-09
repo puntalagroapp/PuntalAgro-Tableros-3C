@@ -78,7 +78,7 @@
     { id: 'tablero_evolucion',  nombre: 'Evolución de Variables' },
     { id: 'tablero_insumos_ot', nombre: 'Registro de Labores e Insumos' },
     { id: 'tablero_uso_suelo',  nombre: 'Plan de Uso del Suelo' },
-    { id: 'ProgramaSiembra',    nombre: 'Programa de Siembra' },
+    { id: 'ProgramaSiembra',    nombre: 'Programa de Siembra y Fertilización' },
     { id: 'tablero_hacienda',   nombre: 'Tablero de Relaciones Ganaderas' },
     { id: 'tablero_labores',    nombre: 'Precio de Labores y Fletes' },
     { id: 'Fitosanitarios',     nombre: 'Fitosanitarios' },
