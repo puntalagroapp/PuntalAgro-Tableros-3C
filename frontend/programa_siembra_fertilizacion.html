@@ -966,9 +966,28 @@ function tomarSnap(){
   for(i=0; i<COLS.length; i++) SNAP[COLS[i]] = snapDe(DB[COLS[i]]);
   SNAP.cfg = cfgServidor(DB.cfg);
 }
+/* Nivel "ver": el tablero del cliente no distingue niveles y aplica el cambio en
+   pantalla antes de guardar. Acá se descarta en el momento (el servidor igual lo
+   rechazaría) para que no parezca que se pudo cargar. */
+function puedeCargar(){
+  if(!modoApi() || typeof PA === 'undefined' || !PA.can) return true;
+  return PA.can('cargar', { herramienta:'ProgramaSiembra' });
+}
+var _avisoConsulta = false;
 function sv(k){
   if(k === 'cfg') guardarCerradas();
   if(!SNAP) return;            /* sin datos del servidor no se manda nada (no pisar) */
+  if(!puedeCargar()){
+    if(k === 'cfg' && cfgServidor(DB.cfg) === SNAP.cfg) return;   /* solo cambió algo visual (secciones plegadas) */
+    if(_avisoConsulta) return;
+    _avisoConsulta = true;
+    setTimeout(function(){
+      _avisoConsulta = false;
+      avisoGlobal(marcarError, 'Tu usuario tiene permiso solo de consulta en el Programa de Siembra y Fertilización: el cambio no se guardó.');
+      cargarDB(function(){ renderTodo(); });
+    }, 0);
+    return;
+  }
   PEND[k] = 1;
   if(!PEND_T) PEND_T = setTimeout(enviarPend, 0);
 }
