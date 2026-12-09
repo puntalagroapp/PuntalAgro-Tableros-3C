@@ -84,7 +84,7 @@ Sugeridos: nombres 100, email 254, teléfono 20, CUIT 13, dirección 200, siglas
 ### Páginas aún NO migradas (en orden):
 1. tablero_insumos_ot.html
 2. tablero_uso_suelo.html
-3. ProgramaSiembra.html
+3. programa_siembra_fertilizacion.html (migrado 2026-12-09)
 4. Fitosanitarios.html
 5. tablero_agro.html, tablero_evolucion.html, tablero_hacienda.html, tablero_labores.html
 

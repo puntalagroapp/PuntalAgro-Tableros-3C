@@ -28,7 +28,7 @@ La aplicación contiene varios HTML/tableros, entre ellos:
 - tablero_insumos_ot.html
 - tablero_labores.html
 - tablero_uso_suelo.html
-- ProgramaSiembra.html
+- programa_siembra_fertilizacion.html (reemplaza a ProgramaSiembra.html; migrado 2026-12-09, migración 032)
 - Fitosanitarios.html
 - pa-core.js
 
@@ -165,7 +165,7 @@ frontend/
   usuarios.html
   maestros.html
   tablero_*.html
-  ProgramaSiembra.html
+  programa_siembra_fertilizacion.html
   Fitosanitarios.html
   js/
     api.js
@@ -274,7 +274,7 @@ Luego avanzar por tableros operativos:
 
 6. tablero_insumos_ot.html
 7. tablero_uso_suelo.html
-8. ProgramaSiembra.html
+8. programa_siembra_fertilizacion.html (migrado 2026-12-09)
 9. Fitosanitarios.html
 
 Luego tableros de análisis:
