@@ -7529,9 +7529,12 @@ function poblarEmpresas(){
 }
 function onCambioEmpresa(){
   var sel = document.getElementById('emp-sel');
-  if(hayCore() && CTX && sel && sel.value && PA.setEmpresaActiva){
-    PA.setEmpresaActiva(sel.value, function(err, ctx){
-      if(!err && ctx) CTX = ctx;
+  if(hayCore() && CTX && sel && sel.value && PA.loadContext){
+    /* 3 capas: loadContext(id) trae el permiso y los maestros de esa empresa
+       (setEmpresaActiva solo tocaba el navegador y devolvía {status:'ok'}). */
+    PA.loadContext(sel.value, function(err, ctx){
+      if(err || !ctx){ avisoGlobal(marcarError, 'No se pudo cambiar de empresa.'); poblarEmpresas(); return; }
+      CTX = ctx;
       CAMPANIA = '';
       cargarDB(function(){ renderTodo(); });
     });
