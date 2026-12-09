@@ -161,6 +161,22 @@ CREATE TABLE principios_activos (
 );
 CREATE UNIQUE INDEX uq_principios_activos_nombre ON principios_activos (trim(lower(nombre)));
 
+-- Padrón de fitosanitarios (SENASA, global, solo lectura) para precargar el alta de
+-- insumos en Maestros (migración 029). Los datos se cargan en init_padron_fitosanitarios.sql.
+CREATE TABLE padron_fitosanitarios (
+    registro          TEXT PRIMARY KEY,          -- N° de registro SENASA
+    marca             TEXT NOT NULL,
+    empresa           TEXT,
+    activos_texto     TEXT,                      -- "BICICLOPIRONA 3,75%, BROMOXINIL 25,48%"
+    banda             TEXT NOT NULL DEFAULT '',  -- Ia, Ib, II, III, IV o '' (sin dato)
+    uso               TEXT,                      -- Herbicida, Insecticida, Fungicida, Coadyuvante...
+    formulacion_cod   TEXT,                      -- WG, SC, EC... (se cruza con formulaciones.codigo)
+    formulacion       TEXT,
+    eiq               NUMERIC(10,4),             -- EIQ del producto según el padrón
+    activos           JSONB NOT NULL DEFAULT '[]' -- [{nombre, concentracion (%), eiq}]
+);
+CREATE INDEX idx_padron_fito_marca ON padron_fitosanitarios (lower(marca));
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- SECCIÓN 2: JERARQUÍA CLIENTE → EMPRESA → CAMPO → LOTE
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -276,8 +292,24 @@ CREATE TABLE sesiones (
     usuario_id         TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     creada_en          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expira_en          TIMESTAMPTZ,
+    -- Vence también tras 2 h sin llamadas a la API (migración 028).
+    ultima_actividad   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     empresa_id_activa  TEXT REFERENCES empresas(id) ON DELETE SET NULL
 );
+
+-- Mantenimiento programado (migración 030): una sola fila. Entre desde y hasta
+-- solo admin_general puede usar la aplicación; antes se muestra un banner.
+CREATE TABLE mantenimiento (
+    id               INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    desde            TIMESTAMPTZ,
+    hasta            TIMESTAMPTZ,
+    mensaje          TEXT,
+    aviso_minutos    INTEGER NOT NULL DEFAULT 10 CHECK (aviso_minutos BETWEEN 0 AND 240),
+    actualizado_por  TEXT,
+    actualizado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (desde IS NULL OR (hasta IS NOT NULL AND hasta > desde))
+);
+INSERT INTO mantenimiento (id) VALUES (1);
 
 -- Un usuario tiene UN permiso por empresa. campoIds=[] significa todos los campos.
 CREATE TABLE permisos (
@@ -290,6 +322,123 @@ CREATE TABLE permisos (
                      CHECK (nivel IN ('ver','cargar','administrar')),
     UNIQUE (usuario_id, empresa_id)
 );
+
+-- Clientes que administra cada persona (rol admin_cliente): acceso pleno a todas
+-- las empresas de cada uno, sin filas en `permisos`. Una persona puede administrar
+-- varios clientes y además tener permisos por empresa en otros. usuarios.cliente_id
+-- es el cliente al que pertenece la cuenta (NULL para el personal de Puntal).
+-- Las cuentas que trabajan con más de un cliente solo las administra admin_general.
+CREATE TABLE usuario_clientes (
+    usuario_id  TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    cliente_id  TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    PRIMARY KEY (usuario_id, cliente_id)
+);
+CREATE INDEX idx_usuario_clientes_cliente ON usuario_clientes (cliente_id);
+
+-- Herramientas contratadas por cada cliente (migración 025): Puntal le vende a
+-- cada cliente el acceso a ciertos tableros propios. Solo las edita admin_general.
+-- En las empresas de ese cliente nadie (salvo admin_general) usa ni asigna una
+-- herramienta que no esté acá; los permisos por empresa se cruzan con esta lista.
+-- Las externas e internas no se contratan.
+CREATE TABLE cliente_herramientas (
+    cliente_id      TEXT NOT NULL REFERENCES clientes(id) ON DELETE CASCADE,
+    herramienta_id  TEXT NOT NULL REFERENCES herramientas(id) ON DELETE CASCADE,
+    PRIMARY KEY (cliente_id, herramienta_id)
+);
+
+-- Registro de Lluvias y Napa (migración 026)
+CREATE TABLE pluviometros (
+    id          TEXT PRIMARY KEY,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campo_id    TEXT REFERENCES campos(id) ON DELETE SET NULL,  -- NULL = de la empresa
+    nombre      TEXT NOT NULL,
+    localidad   TEXT NOT NULL DEFAULT '',
+    ref         TEXT NOT NULL DEFAULT '',
+    napa        BOOLEAN NOT NULL DEFAULT false,
+    lat         DOUBLE PRECISION,
+    lng         DOUBLE PRECISION,
+    desde       DATE,
+    umbral      NUMERIC CHECK (umbral IS NULL OR umbral BETWEEN 0 AND 4),
+    obs         TEXT NOT NULL DEFAULT '',
+    activo      BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX idx_pluviometros_empresa ON pluviometros(empresa_id);
+
+CREATE TABLE lluvia_registros (
+    pluviometro_id TEXT NOT NULL REFERENCES pluviometros(id) ON DELETE CASCADE,
+    fecha          DATE NOT NULL,
+    mm             NUMERIC CHECK (mm IS NULL OR mm BETWEEN 0 AND 400),
+    napa           NUMERIC CHECK (napa IS NULL OR napa BETWEEN 0 AND 4),
+    obs            TEXT NOT NULL DEFAULT '',
+    adversidades   TEXT[] NOT NULL DEFAULT '{}',
+    PRIMARY KEY (pluviometro_id, fecha)
+);
+
+CREATE TABLE pluviometros_fuera_servicio (
+    id             TEXT PRIMARY KEY,
+    pluviometro_id TEXT NOT NULL REFERENCES pluviometros(id) ON DELETE CASCADE,
+    desde          DATE NOT NULL,
+    hasta          DATE,
+    motivo         TEXT NOT NULL DEFAULT '',
+    CHECK (hasta IS NULL OR hasta >= desde)
+);
+CREATE INDEX idx_pluv_fs_pluviometro ON pluviometros_fuera_servicio(pluviometro_id);
+
+-- Programa de Siembra y Fertilización (programa_siembra_fertilizacion.html, migración 032).
+-- Todo por empresa; el registro del tablero va en datos (JSONB).
+CREATE TABLE psf_partidas (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_partidas_empresa ON psf_partidas(empresa_id);
+CREATE TABLE psf_fert_productos (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_fert_productos_empresa ON psf_fert_productos(empresa_id);
+CREATE TABLE psf_sembradoras (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_sembradoras_empresa ON psf_sembradoras(empresa_id, campania);
+CREATE TABLE psf_rangos (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_rangos_empresa ON psf_rangos(empresa_id, campania);
+CREATE TABLE psf_siembra (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    lote_id     TEXT,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_siembra_empresa ON psf_siembra(empresa_id, campania);
+CREATE TABLE psf_fert (
+    id          TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania    TEXT NOT NULL DEFAULT '',
+    lote_id     TEXT,
+    datos       JSONB NOT NULL DEFAULT '{}',
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX idx_psf_fert_empresa ON psf_fert(empresa_id, campania);
+CREATE TABLE psf_config (
+    empresa_id  TEXT PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
+    datos       JSONB NOT NULL DEFAULT '{}'
+);
+
 
 -- Locking pesimista de registros: evita que dos usuarios de la MISMA empresa
 -- pisen el mismo registro editando a la vez (concurrencia entre empresas
@@ -583,6 +732,18 @@ CREATE TABLE tarifas_referencia_labor (
     moneda       TEXT NOT NULL DEFAULT 'ARS',
     PRIMARY KEY (empresa_id, labor_id, campania_id)
 );
+
+-- Precios solo para Costos, por campaña (migración 027)
+CREATE TABLE precios_costo (
+    empresa_id   TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania_id  TEXT NOT NULL REFERENCES campanias(id) ON DELETE CASCADE,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('ins','lab')),
+    clave        TEXT NOT NULL,
+    precio       NUMERIC(14,4) NOT NULL CHECK (precio > 0),
+    moneda       TEXT NOT NULL DEFAULT 'ARS' CHECK (moneda IN ('ARS','USD')),
+    PRIMARY KEY (empresa_id, campania_id, tipo, clave)
+);
+
 
 -- Comprobantes: cabecera de movimiento, compartida por N líneas (movimientos).
 -- ref_ot_trabajo apunta al TRABAJO puntual que generó el consumo (no a la OT
@@ -1016,12 +1177,13 @@ INSERT INTO herramientas (id, nombre, descripcion, tipo, url, dominio, asignable
     ('tablero_evolucion',  'Evolución de Variables',         'IPC, tipo de cambio y contexto macro',                 'propia',  'tablero_evolucion.html',  'Contexto',     true),
     ('tablero_insumos_ot', 'Registro de Labores e Insumos',  'OTs, movimientos de stock y fitosanitarios',          'propia',  'tablero_insumos_ot.html', 'Operativo',    true),
     ('tablero_uso_suelo',  'Plan de Uso del Suelo',          'Actividades por lote, campaña y superficie',           'propia',  'tablero_uso_suelo.html',  'Planificación',true),
-    ('ProgramaSiembra',    'Programa de Siembra',            'Planificación de siembra por lote y campaña',          'propia',  'ProgramaSiembra.html',    'Planificación',true),
+    ('ProgramaSiembra','Programa de Siembra y Fertilización','Programación de siembra por lote (partidas, densidad por ambiente, rangos de fecha, sembradoras) y de fertilización a partir del análisis de suelo. Necesidad de semilla e insumos.','propia','programa_siembra_fertilizacion.html','Planificación',true),
     ('tablero_hacienda',   'Tablero de Relaciones Ganaderas','Manejo ganadero y carga animal',                       'propia',  'tablero_hacienda.html',   'Ganadería',    true),
     ('tablero_labores',    'Precio de Labores y Fletes',     'Referencia de tarifas CATAC y labores por campaña',    'propia',  'tablero_labores.html',    'Operativo',    true),
     ('Fitosanitarios',     'Fitosanitarios',                  'Registro y auditoría de aplicaciones fitosanitarias', 'propia',  'Fitosanitarios.html',     'Operativo',    true),
     ('exist_prod_ganadera','Existencia y Producción Ganadera','Existencias de hacienda por negocio, rodeo y categoría. Movimientos, conciliación de stock y seguimiento de cabezas y kilos.', 'propia', 'exist_prod_ganadera.html', 'Ganadería', true),
     ('tablero_financiero', 'Plan y Seguimiento Financiero',  'Presupuesto financiero de la empresa y seguimiento de lo real contra lo planificado: ingresos, egresos y saldos por período.', 'propia', 'tablero_financiero.html', 'Finanzas', true),
+    ('lluvias_napa',       'Registro de Lluvias y Napa',     'Registro diario por pluviómetro de lluvia, profundidad de napa freática y adversidades (helada, granizo, viento). Acumulados por ventana y campaña, y comparación con el histórico de la zona.', 'propia', 'lluvias_napa.html', 'Clima', true),
     ('maestros',           'Maestros / Padrones',            'Catálogos base que consumen los demás módulos: proveedores y clientes, choferes, depósitos y acopios, labores, cultivos, especies y unidades.', 'propia', 'maestros.html', 'Configuración', true);
 
 -- Herramientas externas (calculadoras, informes en PDF, sitios externos —
@@ -2194,6 +2356,13 @@ INSERT INTO usuarios (id, nombre, email, rol, cliente_id, activo, password_hash)
     ('u_rosario',      'Rosario Cliente','rosario@albor.com', 'admin_cliente', 'cli_demo', true,
      'f9d96ba1bb52f529519548307fe46d75:05bfad622333d9e7c64127c73a3f4182a4def4b7a708a2d58276903873d080f63e48aa433bab45710ec9b194bcd0b42cf498305436327a9f619a818fc5b78e58');
 
+INSERT INTO usuario_clientes (usuario_id, cliente_id) VALUES ('u_rosario', 'cli_demo');
+
+-- Demo: todos los clientes con todas las herramientas propias asignables.
+INSERT INTO cliente_herramientas (cliente_id, herramienta_id)
+SELECT c.id, h.id FROM clientes c CROSS JOIN herramientas h
+ WHERE h.tipo = 'propia' AND h.asignable = true;
+
 INSERT INTO permisos (usuario_id, empresa_id, campo_ids, herramientas, nivel) VALUES
     ('u_admin',        'e_1', '{}', '{}', 'administrar'),
     ('u_admin',        'e_2', '{}', '{}', 'administrar'),
@@ -2409,6 +2578,48 @@ CREATE TABLE pastoreo_pendientes (
     empresa_id  TEXT PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
     items       JSONB NOT NULL DEFAULT '[]'
 );
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- MIGRACIONES (migración 031): una base nueva ya tiene todo lo de database/migrations.
+-- Al crear una migración nueva, agregarla también a esta lista.
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE migrations (
+    id          SERIAL PRIMARY KEY,
+    migration   TEXT NOT NULL UNIQUE,                -- nombre del archivo, sin .sql
+    batch       INTEGER NOT NULL,                    -- tanda en que se corrió
+    aplicada_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO migrations (migration, batch) VALUES
+    ('001_tc_mensual_y_facturacion_ot', 1),
+    ('002_quita_lotes_desperdicios', 1),
+    ('003_herramientas_internas', 1),
+    ('004_usuario_interno', 1),
+    ('005_grupos_herramientas', 1),
+    ('006_descripcion_grupos_herramientas', 1),
+    ('007_tablero_financiero', 1),
+    ('008_calendario_actividades', 1),
+    ('009_cargas_excel', 1),
+    ('010_maestros_como_permiso', 1),
+    ('011_ot_trabajos', 1),
+    ('012_tarifas_referencia_labor', 1),
+    ('013_ot_ultimo_registro', 1),
+    ('014_tanda_e_impresa', 1),
+    ('015_ot_rapida', 1),
+    ('016_unificar_campanias_duplicadas', 1),
+    ('017_stock_precios_y_cierres', 1),
+    ('018_ot_num_decimal', 1),
+    ('019_lotes_geo', 1),
+    ('022_normalizar_ot_destinos_depositos', 1),
+    ('023_categorias_insumo_por_codigo', 1),
+    ('024_usuarios_multicliente', 1),
+    ('025_cliente_herramientas', 1),
+    ('026_lluvias_napa', 1),
+    ('027_precios_costo_y_facturacion', 1),
+    ('028_sesion_inactividad', 1),
+    ('029_padron_fitosanitarios', 1),
+    ('030_mantenimiento', 1),
+    ('031_tabla_migrations', 1),
+    ('032_programa_siembra_fertilizacion', 1);
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- FIN DEL SCRIPT

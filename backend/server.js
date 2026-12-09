@@ -56,10 +56,11 @@ app.use(cors({
   }
 }));
 // La carga desde Excel manda la campaña entera de una vez (OT, movimientos) y el
-// mapa de un campo (KML) trae miles de vértices: esas rutas aceptan más que el resto.
+// mapa de un campo (KML) trae miles de vértices, y la importación de lluvias trae años
+// de registros diarios: esas rutas aceptan más que el resto.
 const jsonChico = express.json({ limit: '2mb' });
 const jsonGrande = express.json({ limit: '40mb' });
-app.use((req, res, next) => ((req.path.indexOf('/api/carga-excel/') === 0 || req.path === '/api/lotes-geo') ? jsonGrande : jsonChico)(req, res, next));
+app.use((req, res, next) => ((req.path.indexOf('/api/carga-excel/') === 0 || req.path === '/api/lotes-geo' || req.path === '/api/lluvias/registros' || req.path === '/api/psf/guardar') ? jsonGrande : jsonChico)(req, res, next));
 
 // ── RATE LIMITING (en memoria, login) ───────────────────────────────────────
 const _loginRateMap = new Map();
@@ -271,20 +272,70 @@ function fkViolation(err) {
 // HELPER: recupera la sesión del usuario a partir del header Authorization.
 // Devuelve null si no hay token válido (el endpoint decide si bloquear o no).
 // ─────────────────────────────────────────────────────────────────────────────
+// La sesión vence a las 8 h del ingreso (expira_en) o tras este tiempo sin
+// ninguna llamada a la API, lo que pase primero (migración 028).
+const SESION_INACTIVIDAD = '2 hours';
+// ---------------------------------------------------------------------------
+// Mantenimiento programado (migración 030). Una fila: desde/hasta/mensaje.
+// Estados: null (nada), 'programado' (banner), 'aviso' (últimos aviso_minutos,
+// cuenta regresiva), 'activo' (entre desde y hasta: solo admin_general).
+// Se lee como mucho cada 15 s (obtenerSesion lo consulta en cada llamada).
+// ---------------------------------------------------------------------------
+let _mantCache = null, _mantLeido = 0;
+async function leerMantenimiento(forzar) {
+  if (!forzar && _mantCache && Date.now() - _mantLeido < 15000) return _mantCache;
+  try {
+    const r = await pool.query('SELECT desde, hasta, mensaje, aviso_minutos FROM mantenimiento WHERE id = 1');
+    _mantCache = r.rows[0] || null;
+  } catch (e) {
+    _mantCache = null; // sin la tabla (migración 030 sin correr) la aplicación sigue normal
+  }
+  _mantLeido = Date.now();
+  return _mantCache;
+}
+async function estadoMantenimiento(forzar) {
+  const m = await leerMantenimiento(forzar);
+  const ahora = Date.now();
+  const base = { estado: null, ahora: new Date(ahora).toISOString() };
+  if (!m || !m.desde || !m.hasta) return base;
+  const desde = new Date(m.desde).getTime(), hasta = new Date(m.hasta).getTime();
+  if (ahora >= hasta) return base;
+  const aviso = (Number(m.aviso_minutos) || 0) * 60000;
+  return {
+    estado: ahora >= desde ? 'activo' : (ahora >= desde - aviso ? 'aviso' : 'programado'),
+    desde: new Date(desde).toISOString(), hasta: new Date(hasta).toISOString(),
+    mensaje: m.mensaje || '', avisoMinutos: Number(m.aviso_minutos) || 0, ahora: base.ahora
+  };
+}
+
 async function obtenerSesion(req) {
   const auth = req.headers['authorization'] || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();
   if (!token) return null;
   try {
     const r = await pool.query(
-      `SELECT u.id, u.nombre, u.email, u.rol, u.cliente_id, u.herramientas_internas, u.usuario_interno, s.empresa_id_activa
+      `SELECT u.id, u.nombre, u.email, u.rol, u.cliente_id, u.herramientas_internas, u.usuario_interno, s.empresa_id_activa,
+              ARRAY(SELECT uc.cliente_id FROM usuario_clientes uc WHERE uc.usuario_id = u.id ORDER BY 1) AS clientes_admin
          FROM sesiones s
          JOIN usuarios u ON u.id = s.usuario_id
         WHERE s.token = $1
-          AND (s.expira_en IS NULL OR s.expira_en > NOW())`,
-      [token]
+          AND (s.expira_en IS NULL OR s.expira_en > NOW())
+          AND s.ultima_actividad > NOW() - $2::interval`,
+      [token, SESION_INACTIVIDAD]
     );
-    return r.rows[0] || null;
+    if (!r.rows[0]) return null;
+    // Mantenimiento en curso: solo admin_general sigue. A los demás se les cierra
+    // la sesión (el 401 los lleva al login, que muestra el aviso de mantenimiento).
+    if (r.rows[0].rol !== 'admin_general' && (await estadoMantenimiento()).estado === 'activo') {
+      pool.query('DELETE FROM sesiones WHERE token = $1', [token]).catch(function () {});
+      return null;
+    }
+    // Actividad: se registra como mucho una vez por minuto (no hace falta esperar la escritura).
+    pool.query(
+      `UPDATE sesiones SET ultima_actividad = NOW()
+        WHERE token = $1 AND ultima_actividad < NOW() - INTERVAL '1 minute'`, [token]
+    ).catch(function (e) { console.error('ultima_actividad:', e.message); });
+    return r.rows[0];
   } catch { return null; }
 }
 
@@ -294,25 +345,49 @@ async function obtenerSesion(req) {
 async function obtenerPermiso(req, empresaId) {
   const sesion = await obtenerSesion(req);
   if (!sesion) return null;
+  return permisoDeSesion(sesion, empresaId);
+}
 
+// Usuarios multicliente (migración 024): un admin_cliente administra la LISTA de
+// clientes de usuario_clientes (acceso pleno a todas sus empresas) y, como
+// cualquier usuario, puede tener además permisos por empresa en otros clientes.
+// Toda decisión de "¿administra esta empresa?" pasa por el cliente de ESA
+// empresa — nunca por el rol solo.
+function clientesAdmin(sesion) {
+  return sesion && sesion.rol === 'admin_cliente' ? (sesion.clientes_admin || []) : [];
+}
+function administraCliente(sesion, clienteId) {
+  if (!sesion) return false;
+  if (sesion.rol === 'admin_general') return true;
+  return !!clienteId && clientesAdmin(sesion).indexOf(clienteId) >= 0;
+}
+// herramientasCliente (migración 025): las herramientas que el cliente de la
+// empresa tiene contratadas. Es un techo para todos menos admin_general (que
+// recibe null = sin techo): ni nivel 'administrar' ni un permiso viejo con una
+// herramienta tildada habilitan una herramienta que el cliente no contrató.
+async function herramientasDeCliente(clienteId) {
+  if (!clienteId) return [];
+  const r = await pool.query(
+    'SELECT herramienta_id FROM cliente_herramientas WHERE cliente_id = $1 ORDER BY 1', [clienteId]
+  );
+  return r.rows.map(function (x) { return x.herramienta_id; });
+}
+async function permisoDeSesion(sesion, empresaId) {
   if (sesion.rol === 'admin_general') {
-    return { campoIds: [], herramientas: [], nivel: 'administrar' };
+    return { campoIds: [], herramientas: [], nivel: 'administrar', herramientasCliente: null };
   }
-
-  if (sesion.rol === 'admin_cliente') {
-    const emp = await pool.query(
-      'SELECT id FROM empresas WHERE id = $1 AND cliente_id = $2 AND activo = true',
-      [empresaId, sesion.cliente_id]
-    );
-    if (!emp.rows.length) return null;
-    return { campoIds: [], herramientas: [], nivel: 'administrar' };
+  if (!empresaId) return null;
+  const emp = await pool.query('SELECT cliente_id, activo FROM empresas WHERE id = $1', [empresaId]);
+  const clienteId = emp.rows.length ? emp.rows[0].cliente_id : null;
+  if (clienteId && emp.rows[0].activo && clientesAdmin(sesion).indexOf(clienteId) >= 0) {
+    return { campoIds: [], herramientas: [], nivel: 'administrar', herramientasCliente: await herramientasDeCliente(clienteId) };
   }
-
   const r = await pool.query(
     'SELECT campo_ids AS "campoIds", herramientas, nivel FROM permisos WHERE usuario_id = $1 AND empresa_id = $2',
     [sesion.id, empresaId]
   );
-  return r.rows[0] || null;
+  if (!r.rows[0]) return null;
+  return Object.assign(r.rows[0], { herramientasCliente: await herramientasDeCliente(clienteId) });
 }
 
 // Sólo admin_general puede crear/editar/borrar catálogos globales (colecciones con porEmpresa=false).
@@ -323,8 +398,7 @@ function esAdminGeneral(sesion) {
 // admin_general/admin_cliente siempre pueden escribir maestros de empresa; un usuario
 // común necesita nivel 'cargar' o 'administrar' (nivel 'ver' sólo lee).
 function puedeEscribirMaestroEmpresa(sesion, permiso) {
-  return sesion.rol === 'admin_general' || sesion.rol === 'admin_cliente' ||
-    permiso.nivel === 'administrar' || permiso.nivel === 'cargar';
+  return sesion.rol === 'admin_general' || !!(permiso && (permiso.nivel === 'administrar' || permiso.nivel === 'cargar'));
 }
 
 // Nivel del usuario sobre una herramienta (ver < cargar < administrar).
@@ -334,6 +408,8 @@ function puedeEscribirMaestroEmpresa(sesion, permiso) {
 const NIVEL_RANGO = { ver: 1, cargar: 2, administrar: 3 };
 function puedeEnHerramienta(permiso, herramienta, nivelRequerido) {
   if (!permiso) return false;
+  // Techo del cliente (ver permisoDeSesion): null = sin techo (admin_general).
+  if (Array.isArray(permiso.herramientasCliente) && permiso.herramientasCliente.indexOf(herramienta) === -1) return false;
   if ((NIVEL_RANGO[permiso.nivel] || 0) < (NIVEL_RANGO[nivelRequerido] || 1)) return false;
   if (permiso.nivel === 'administrar') return true;
   return (permiso.herramientas || []).indexOf(herramienta) !== -1;
@@ -553,18 +629,21 @@ app.get('/api/globales', async (req, res) => {
     if (!sesion) return res.json(payload);
 
     const token = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
-    payload.sesion = { id: sesion.id, nombre: sesion.nombre, email: sesion.email, rol: sesion.rol, clienteId: sesion.cliente_id || null, token };
+    payload.sesion = { id: sesion.id, nombre: sesion.nombre, email: sesion.email, rol: sesion.rol, clienteId: sesion.cliente_id || null, clientesAdmin: clientesAdmin(sesion), token };
 
     const empresaQuery = sesion.rol === 'admin_general'
       ? pool.query(`SELECT id, cliente_id AS "clienteId", razon_social AS "razonSocial", cuit,
                            condicion_iva AS "condicionIVA", direccion, activo
                       FROM empresas ORDER BY razon_social`)
       : pool.query(
+          // Empresas de los clientes que administra + empresas con permiso propio.
           `SELECT e.id, e.cliente_id AS "clienteId", e.razon_social AS "razonSocial", e.cuit,
                   e.condicion_iva AS "condicionIVA", e.direccion, e.activo
-             FROM empresas e JOIN permisos p ON p.empresa_id = e.id
-            WHERE p.usuario_id = $1 ORDER BY e.razon_social`,
-          [sesion.id]
+             FROM empresas e
+            WHERE e.cliente_id = ANY($2::text[])
+               OR EXISTS (SELECT 1 FROM permisos p WHERE p.empresa_id = e.id AND p.usuario_id = $1)
+            ORDER BY e.razon_social`,
+          [sesion.id, clientesAdmin(sesion)]
         );
 
     const clienteQuery = sesion.rol === 'admin_general'
@@ -579,10 +658,11 @@ app.get('/api/globales', async (req, res) => {
                   c.cuit, c.direccion, c.factura_centralizada AS "facturaCentralizada",
                   c.activo, c.fecha_alta AS "fechaAlta"
              FROM clientes c
-             JOIN empresas e ON e.cliente_id = c.id
-             JOIN permisos p ON p.empresa_id = e.id
-            WHERE p.usuario_id = $1 ORDER BY c.nombre`,
-          [sesion.id]
+            WHERE c.id = ANY($2::text[])
+               OR EXISTS (SELECT 1 FROM empresas e JOIN permisos p ON p.empresa_id = e.id
+                           WHERE e.cliente_id = c.id AND p.usuario_id = $1)
+            ORDER BY c.nombre`,
+          [sesion.id, clientesAdmin(sesion)]
         );
 
     const camposQuery = sesion.rol === 'admin_general'
@@ -591,14 +671,16 @@ app.get('/api/globales', async (req, res) => {
       : pool.query(
           // Para rol 'usuario': filtra por campo_ids del permiso.
           // campo_ids = '{}' (vacío) significa acceso a todos los campos de la empresa.
+          // Los de clientes que administra (todos) + los habilitados por permiso.
           `SELECT DISTINCT ca.id, ca.empresa_id AS "empresaId", ca.nombre, ca.localidad,
                   ca.partido, ca.provincia, ca.ha_totales AS "haTotales"
              FROM campos ca
-             JOIN permisos p ON p.empresa_id = ca.empresa_id
-            WHERE p.usuario_id = $1
-              AND (p.campo_ids = '{}' OR ca.id = ANY(p.campo_ids))
+             JOIN empresas e ON e.id = ca.empresa_id
+            WHERE e.cliente_id = ANY($2::text[])
+               OR EXISTS (SELECT 1 FROM permisos p WHERE p.empresa_id = ca.empresa_id AND p.usuario_id = $1
+                            AND (p.campo_ids = '{}' OR ca.id = ANY(p.campo_ids)))
             ORDER BY ca.nombre`,
-          [sesion.id]
+          [sesion.id, clientesAdmin(sesion)]
         );
 
     const [empresaRes, clienteRes, camposRes] = await Promise.all([empresaQuery, clienteQuery, camposQuery]);
@@ -700,19 +782,19 @@ app.get('/api/context', async (req, res) => {
     let empresaQuery;
     if (sesion.rol === 'admin_general') {
       empresaQuery = pool.query(
-        'SELECT id, razon_social AS "razonSocial" FROM empresas WHERE activo = true ORDER BY razon_social'
-      );
-    } else if (sesion.rol === 'admin_cliente') {
-      empresaQuery = pool.query(
-        'SELECT id, razon_social AS "razonSocial" FROM empresas WHERE cliente_id = $1 AND activo = true ORDER BY razon_social',
-        [sesion.cliente_id]
+        'SELECT id, razon_social AS "razonSocial", cliente_id AS "clienteId" FROM empresas WHERE activo = true ORDER BY razon_social'
       );
     } else {
+      // Empresas de los clientes que administra + empresas con permiso propio
+      // (pueden ser de clientes distintos).
       empresaQuery = pool.query(
-        `SELECT e.id, e.razon_social AS "razonSocial"
-           FROM empresas e JOIN permisos p ON p.empresa_id = e.id
-          WHERE p.usuario_id = $1 AND e.activo = true ORDER BY e.razon_social`,
-        [sesion.id]
+        `SELECT e.id, e.razon_social AS "razonSocial", e.cliente_id AS "clienteId"
+           FROM empresas e
+          WHERE e.activo = true
+            AND (e.cliente_id = ANY($2::text[])
+                 OR EXISTS (SELECT 1 FROM permisos p WHERE p.empresa_id = e.id AND p.usuario_id = $1))
+          ORDER BY e.razon_social`,
+        [sesion.id, clientesAdmin(sesion)]
       );
     }
     const empresas = await empresaQuery;
@@ -732,14 +814,9 @@ app.get('/api/context', async (req, res) => {
     // y un 'usuario' sin ninguna empresa terminaba viendo todas las
     // herramientas en el inicio (puedeVer trata nivel='administrar' como
     // acceso total), aunque el selector de empresa quedara vacío.
-    let permiso = { campoIds: [], herramientas: [], nivel: sesion.rol === 'usuario' ? null : 'administrar' };
-    if (sesion.rol === 'usuario' && empresaId) {
-      const pRow = await pool.query(
-        'SELECT campo_ids AS "campoIds", herramientas, nivel FROM permisos WHERE usuario_id = $1 AND empresa_id = $2',
-        [sesion.id, empresaId]
-      );
-      if (pRow.rows.length) permiso = pRow.rows[0];
-    }
+    // Multicliente: el nivel depende de la empresa (administra su cliente →
+    // 'administrar'; si no, su fila de permisos o nada).
+    let permiso = (await permisoDeSesion(sesion, empresaId)) || { campoIds: [], herramientas: [], nivel: null };
 
     // Actualizar empresa activa en la sesión
     if (empresaId) {
@@ -750,7 +827,7 @@ app.get('/api/context', async (req, res) => {
     }
 
     res.json({
-      usuario: { id: sesion.id, nombre: sesion.nombre, email: sesion.email, rol: sesion.rol, clienteId: sesion.cliente_id || null, herramientasInternas: sesion.herramientas_internas === true, usuarioInterno: sesion.usuario_interno === true },
+      usuario: { id: sesion.id, nombre: sesion.nombre, email: sesion.email, rol: sesion.rol, clienteId: sesion.cliente_id || null, clientesAdmin: clientesAdmin(sesion), herramientasInternas: sesion.herramientas_internas === true, usuarioInterno: sesion.usuario_interno === true },
       empresaActivaId:      empresaId,
       empresasDisponibles:  lista,
       permiso,
@@ -764,6 +841,42 @@ app.get('/api/context', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/auth/login   { email, password }
 // ─────────────────────────────────────────────────────────────────────────────
+// Versión instalada (commit de git), para el pie del login. Lee el .git del
+// repo montado de solo lectura en /usr/src/repo-git (docker-compose.yml); sin
+// el montaje, o en otro entorno, prueba ../.git y si no hay nada devuelve null.
+function leerVersion() {
+  const zlib = require('zlib');
+  const dirs = ['/usr/src/repo-git', path.join(__dirname, '..', '.git')];
+  for (const dir of dirs) {
+    try {
+      let head = fs.readFileSync(path.join(dir, 'HEAD'), 'utf8').trim();
+      let sha = head;
+      const m = /^ref:\s*(.+)$/.exec(head);
+      if (m) {
+        const refPath = path.join(dir, m[1]);
+        if (fs.existsSync(refPath)) sha = fs.readFileSync(refPath, 'utf8').trim();
+        else {
+          const packed = fs.readFileSync(path.join(dir, 'packed-refs'), 'utf8');
+          const linea = packed.split('\n').find(l => l.endsWith(' ' + m[1]));
+          sha = linea ? linea.split(' ')[0] : '';
+        }
+      }
+      if (!/^[0-9a-f]{40}$/.test(sha)) continue;
+      let fecha = null;
+      try { // fecha del commit (solo si el objeto está suelto, no empaquetado)
+        const obj = zlib.inflateSync(fs.readFileSync(path.join(dir, 'objects', sha.slice(0, 2), sha.slice(2)))).toString('utf8');
+        const c = /\ncommitter .*> (\d+) [+-]\d{4}\n/.exec(obj);
+        if (c) fecha = new Date(Number(c[1]) * 1000).toISOString();
+      } catch (e) { /* empaquetado: sin fecha */ }
+      return { commit: sha.slice(0, 7), fecha };
+    } catch (e) { /* probar el siguiente */ }
+  }
+  return null;
+}
+app.get('/api/version', (req, res) => {
+  res.json(leerVersion() || { commit: null, fecha: null });
+});
+
 app.post('/api/auth/login', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress;
   if (loginRateLimitExcedido(ip)) {
@@ -801,9 +914,16 @@ app.post('/api/auth/login', async (req, res) => {
     const ok = await verificarPassword(password, usuario.password_hash);
     if (!ok) return res.status(401).json({ error: 'Email o contraseña incorrectos' });
 
+    if (usuario.rol !== 'admin_general') {
+      const mant = await estadoMantenimiento();
+      if (mant.estado === 'activo') {
+        return res.status(503).json({ error: 'La aplicación está en mantenimiento. Volvé a ingresar más tarde.', mantenimiento: mant });
+      }
+    }
+
     const token = 'tok_' + crypto.randomBytes(32).toString('hex');
     await pool.query(
-      'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'24 hours\')',
+      'INSERT INTO sesiones (token, usuario_id, expira_en) VALUES ($1, $2, NOW() + INTERVAL \'8 hours\')',
       [token, usuario.id]
     );
 
@@ -816,6 +936,69 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // POST /api/auth/logout
+// Mantenimiento programado. GET es público (lo consultan también el login y las
+// páginas antes de validar la sesión); admin_general además ve las sesiones
+// abiertas de los demás usuarios. PUT programa/modifica, DELETE cancela o termina.
+app.get('/api/mantenimiento', async (req, res) => {
+  try {
+    const est = await estadoMantenimiento();
+    const sesion = await obtenerSesion(req);
+    if (sesion && sesion.rol === 'admin_general') {
+      const m = await leerMantenimiento();
+      const r = await pool.query(
+        `SELECT count(*)::int AS n FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
+          WHERE u.rol <> 'admin_general' AND (s.expira_en IS NULL OR s.expira_en > NOW())
+            AND s.ultima_actividad > NOW() - $1::interval`, [SESION_INACTIVIDAD]);
+      est.sesionesAbiertas = r.rows[0].n;
+      est.programa = m ? { desde: m.desde, hasta: m.hasta, mensaje: m.mensaje || '', avisoMinutos: m.aviso_minutos } : null;
+    }
+    res.json(est);
+  } catch (err) {
+    console.error('/api/mantenimiento GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.put('/api/mantenimiento', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general') return res.status(403).json({ error: 'Solo el administrador general programa el mantenimiento' });
+    const b = req.body || {};
+    const desde = new Date(b.desde), hasta = new Date(b.hasta);
+    if (isNaN(desde.getTime()) || isNaN(hasta.getTime())) return res.status(400).json({ error: 'Indicá el inicio y el fin del mantenimiento' });
+    if (hasta <= desde) return res.status(400).json({ error: 'El fin tiene que ser posterior al inicio' });
+    if (hasta.getTime() <= Date.now()) return res.status(400).json({ error: 'El fin ya pasó' });
+    if (hasta - desde > 24 * 3600000) return res.status(400).json({ error: 'El mantenimiento no puede durar más de 24 horas' });
+    const aviso = b.avisoMinutos == null || b.avisoMinutos === '' ? 10 : Number(b.avisoMinutos);
+    if (!Number.isInteger(aviso) || aviso < 0 || aviso > 240) return res.status(400).json({ error: 'El aviso previo va de 0 a 240 minutos' });
+    const mensaje = typeof b.mensaje === 'string' ? b.mensaje.trim().slice(0, 300) : '';
+    await pool.query(
+      `UPDATE mantenimiento SET desde = $1, hasta = $2, mensaje = $3, aviso_minutos = $4,
+              actualizado_por = $5, actualizado_en = NOW() WHERE id = 1`,
+      [desde.toISOString(), hasta.toISOString(), mensaje || null, aviso, sesion.id]);
+    res.json(await estadoMantenimiento(true));
+  } catch (err) {
+    console.error('/api/mantenimiento PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.delete('/api/mantenimiento', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general') return res.status(403).json({ error: 'Solo el administrador general programa el mantenimiento' });
+    await pool.query(
+      `UPDATE mantenimiento SET desde = NULL, hasta = NULL, mensaje = NULL,
+              actualizado_por = $1, actualizado_en = NOW() WHERE id = 1`, [sesion.id]);
+    res.json(await estadoMantenimiento(true));
+  } catch (err) {
+    console.error('/api/mantenimiento DELETE error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 app.post('/api/auth/logout', async (req, res) => {
   const auth  = req.headers['authorization'] || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();
@@ -841,6 +1024,85 @@ app.post('/api/auth/logout', async (req, res) => {
 // Las tablas con porEmpresa=true almacenan el objeto completo en JSONB (datos).
 // Las tablas globales (labores, especies, unidades…) tienen columnas propias.
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// PADRÓN DE FITOSANITARIOS (SENASA, migración 029) — alta de insumos en Maestros
+// Catálogo global de solo lectura. La búsqueda la usa el selector del nombre; al
+// elegir un producto, "preparar" da de alta los principios activos que falten en
+// el catálogo global (con el EIQ del padrón) y devuelve los datos para el formulario.
+// ─────────────────────────────────────────────────────────────────────────────
+const USO_A_CATEGORIA = [
+  [/^herbicida|^protector/i, 'HERB', null],
+  [/^insecticida|^fumigante|^feromona|^molusquicida|acaricida/i, 'INSE', null],
+  [/^fungicida/i, 'FUNG', null],
+  [/^coadyuvante/i, 'COAD', 'Coadyuvante'],
+];
+
+app.get('/api/padron-fitosanitarios', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const texto = String(req.query.q || '').trim().toLowerCase();
+    if (texto.length < 2) return res.json([]);
+    const like = texto.replace(/[\\%_]/g, m => '\\' + m);
+    const r = await pool.query(
+      `SELECT registro, marca, empresa, activos_texto AS "activosTexto", banda, uso, formulacion
+         FROM padron_fitosanitarios
+        WHERE lower(marca) LIKE '%' || $1 || '%' OR lower(activos_texto) LIKE '%' || $1 || '%' OR registro = $2
+        ORDER BY (lower(marca) LIKE $1 || '%') DESC, (lower(marca) LIKE '%' || $1 || '%') DESC, marca
+        LIMIT 30`, [like, texto]);
+    res.json(r.rows);
+  } catch (err) {
+    console.error('/api/padron-fitosanitarios GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.post('/api/padron-fitosanitarios/:registro/preparar', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const empresaId = (req.body || {}).empresaId;
+    if (!empresaId) return res.status(400).json({ error: 'Falta empresaId' });
+    const permiso = await obtenerPermiso(req, empresaId);
+    if (!permiso) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    if (!puedeEscribirMaestroEmpresa(sesion, permiso)) return res.status(403).json({ error: 'Tu usuario no puede cargar insumos en esta empresa' });
+    const pr = await pool.query('SELECT * FROM padron_fitosanitarios WHERE registro = $1', [req.params.registro]);
+    if (!pr.rows.length) return res.status(404).json({ error: 'El producto no está en el padrón' });
+    const p = pr.rows[0];
+
+    // Principios activos: los que faltan en el catálogo global se crean con el EIQ del padrón.
+    const activos = [], creados = [];
+    for (const a of (p.activos || [])) {
+      const nombre = String(a.nombre || '').trim(); if (!nombre) continue;
+      let ex = await pool.query('SELECT id FROM principios_activos WHERE trim(lower(nombre)) = trim(lower($1))', [nombre]);
+      if (!ex.rows.length) {
+        const id = 'pa_' + crypto.randomBytes(6).toString('hex');
+        await pool.query(
+          `INSERT INTO principios_activos (id, nombre, eiq, uso, activo) VALUES ($1,$2,$3,$4,true) ON CONFLICT DO NOTHING`,
+          [id, nombre, (a.eiq === null || a.eiq === undefined || isNaN(Number(a.eiq))) ? null : Number(a.eiq), p.uso || null]);
+        ex = await pool.query('SELECT id FROM principios_activos WHERE trim(lower(nombre)) = trim(lower($1))', [nombre]);
+        creados.push(nombre);
+      }
+      activos.push({ paId: ex.rows[0].id, concentracion: a.concentracion, concUnidad: '%' });
+    }
+    let formulacionId = null;
+    if (p.formulacion_cod) {
+      const f = await pool.query('SELECT id FROM formulaciones WHERE upper(codigo) = upper($1) AND activo = true LIMIT 1', [p.formulacion_cod]);
+      if (f.rows.length) formulacionId = f.rows[0].id;
+    }
+    let categoria = null, subcategoria = null;
+    for (const [re, cod, sub] of USO_A_CATEGORIA) { if (re.test(p.uso || '')) { categoria = cod; subcategoria = sub; break; } }
+    res.json({
+      registro: p.registro, nombre: p.marca, empresa: p.empresa, uso: p.uso,
+      categoria, subcategoria, formulacionId, formulacion: p.formulacion, bandaTox: p.banda || '',
+      eiq: p.eiq === null ? null : Number(p.eiq), activos, creados
+    });
+  } catch (err) {
+    console.error('/api/padron-fitosanitarios preparar error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 app.get('/api/maestros/:coleccion', async (req, res) => {
   const cfg = COLECCIONES[req.params.coleccion];
   if (!cfg) return res.status(404).json({ error: 'Colección desconocida' });
@@ -1245,40 +1507,45 @@ app.get('/api/usuarios', async (req, res) => {
   if (!sesion) return res.status(401).json({ error: 'No autenticado' });
   try {
     if (sesion.rol === 'admin_general') {
-      return res.json((await pool.query(
-        'SELECT id, nombre, email, rol, cliente_id AS "clienteId", activo, herramientas_internas AS "herramientasInternas", usuario_interno AS "usuarioInterno" FROM usuarios ORDER BY nombre'
-      )).rows);
+      const r = await pool.query(`SELECT ${SQL_USUARIO_COLS} FROM usuarios u ORDER BY u.nombre`);
+      return res.json(r.rows.map(function (u) { u.gestionable = true; return u; }));
     }
-    if (sesion.rol === 'admin_cliente') {
-      // Solo 'usuario' de su cliente: ya no gestiona otros admin_cliente (docs/Roles y permisos.txt).
-      return res.json((await pool.query(
-        `SELECT id, nombre, email, rol, cliente_id AS "clienteId", activo, herramientas_internas AS "herramientasInternas", usuario_interno AS "usuarioInterno"
-           FROM usuarios WHERE cliente_id = $1 AND rol = 'usuario' ORDER BY nombre`,
-        [sesion.cliente_id]
-      )).rows);
-    }
-    // 'usuario' administrador de empresa: ve TODOS los 'usuario' de su mismo
-    // cliente (igual que admin_cliente) — no solo los que ya tienen una fila en
-    // permisos, si no un usuario recién creado (sin permiso asignado todavía)
-    // no aparecería ni en la lista ni en el selector de "Asignar/editar permiso".
-    // Sin ninguna empresa administrada, sin acceso a esta pantalla.
-    const empresas = await empresasQueAdministraUsuario(sesion.id);
-    if (!empresas.length) return res.status(403).json({ error: 'Sin permiso' });
+    // Administrador de cliente o de empresa: ve a toda persona que trabaja con
+    // alguno de los clientes que gestiona (sus usuarios, personal de Puntal y
+    // usuarios de otros clientes con acceso a sus empresas). Los que no puede
+    // gestionar vienen con gestionable=false (solo lectura). De los clientes
+    // ajenos no se informa nada: las listas se recortan a los que gestiona.
+    const gestiona = await clientesQueGestiona(sesion);
+    if (!gestiona.length) return res.status(403).json({ error: 'Sin permiso' });
     const r = await pool.query(
-      `SELECT id, nombre, email, rol, cliente_id AS "clienteId", activo, herramientas_internas AS "herramientasInternas", usuario_interno AS "usuarioInterno"
-         FROM usuarios WHERE cliente_id = $1 AND rol = 'usuario' ORDER BY nombre`,
-      [sesion.cliente_id]
+      `SELECT ${SQL_USUARIO_COLS} FROM usuarios u
+        WHERE u.rol <> 'admin_general'
+          AND (u.cliente_id = ANY($1::text[])
+               OR EXISTS (SELECT 1 FROM usuario_clientes uc WHERE uc.usuario_id = u.id AND uc.cliente_id = ANY($1::text[]))
+               OR EXISTS (SELECT 1 FROM permisos p JOIN empresas e ON e.id = p.empresa_id
+                           WHERE p.usuario_id = u.id AND e.cliente_id = ANY($1::text[])))
+        ORDER BY u.nombre`,
+      [gestiona]
     );
-    res.json(r.rows);
-  } catch (err) { res.status(500).json({ error: 'Error interno del servidor' }); }
+    res.json(r.rows.map(function (u) {
+      u.gestionable = cuentaGestionable(sesion, u, gestiona);
+      u.otrosClientes = clientesDeCuenta(u).some(function (c) { return gestiona.indexOf(c) < 0; });
+      if (u.clienteId && gestiona.indexOf(u.clienteId) < 0) u.clienteId = null;
+      u.clientesAdmin = u.clientesAdmin.filter(function (c) { return gestiona.indexOf(c) >= 0; });
+      u.clientesPermisos = u.clientesPermisos.filter(function (c) { return gestiona.indexOf(c) >= 0; });
+      return u;
+    }));
+  } catch (err) {
+    console.error('GET /api/usuarios error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
 });
 
 app.post('/api/usuarios', async (req, res) => {
   const sesion = await obtenerSesion(req);
   if (!sesion) return res.status(401).json({ error: 'No autenticado' });
-  if (sesion.rol === 'usuario' && !(await empresasQueAdministraUsuario(sesion.id)).length) {
-    return res.status(403).json({ error: 'Sin permiso' });
-  }
+  const gestiona = sesion.rol === 'admin_general' ? null : await clientesQueGestiona(sesion);
+  if (gestiona && !gestiona.length) return res.status(403).json({ error: 'Sin permiso' });
   const { id, nombre, password, activo } = req.body || {};
   // Un 'usuario' administrador de empresa solo puede crear más 'usuario'
   // (nunca admin_cliente/admin_general — no delega su propio nivel).
@@ -1288,34 +1555,53 @@ app.post('/api/usuarios', async (req, res) => {
   if (!password) return res.status(400).json({ error: 'La contraseña es obligatoria al crear un usuario' });
   if (!puedeAsignarRol(sesion, rol)) return res.status(403).json({ error: 'No podés crear un usuario con ese rol' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'El email no tiene un formato válido' });
-  // admin_cliente y 'usuario' administrador solo crean usuarios de su propio
-  // cliente: se ignora cualquier clienteId que venga en el body y se fuerza el propio.
-  const clienteId = (sesion.rol === 'admin_cliente' || sesion.rol === 'usuario')
-    ? sesion.cliente_id
-    : ((req.body || {}).clienteId || null);
-  if (rol !== 'admin_general' && !clienteId) {
-    return res.status(400).json({ error: 'Los usuarios con rol usuario o admin_cliente necesitan un cliente asociado' });
-  }
   // Herramientas Puntal / Usuario interno: solo admin_general los otorga, igual que al editar.
   // Herramientas Puntal requiere ser Usuario interno: nunca puede quedar en
   // true si usuarioInterno no lo está (se valida acá, no solo en la UI).
   const usuarioInterno = sesion.rol === 'admin_general' && !!(req.body || {}).usuarioInterno;
   const herramientasInternas = sesion.rol === 'admin_general' && !!(req.body || {}).herramientasInternas && usuarioInterno;
+  // Cliente al que pertenece la cuenta. Un administrador de cliente o de empresa
+  // solo da de alta cuentas de un cliente que gestiona (si gestiona uno solo, ese).
+  let clienteId = (req.body || {}).clienteId || null;
+  if (gestiona) {
+    if (!clienteId && gestiona.length === 1) clienteId = gestiona[0];
+    if (!clienteId) return res.status(400).json({ error: 'Elegí a qué cliente pertenece el usuario' });
+    if (gestiona.indexOf(clienteId) < 0) return res.status(403).json({ error: 'No podés crear usuarios de ese cliente' });
+  }
+  // Clientes que administra (solo admin_general los asigna; obligatorio para admin_cliente).
+  let clientesAdminIds = [];
+  if (rol === 'admin_cliente') {
+    const v = await validarClientesAdmin((req.body || {}).clientesAdmin || (clienteId ? [clienteId] : []));
+    if (v.error) return res.status(400).json({ error: v.error });
+    if (!v.ids.length) return res.status(400).json({ error: 'Elegí al menos un cliente que administre' });
+    clientesAdminIds = v.ids;
+  }
+  if (rol === 'usuario' && !clienteId && !usuarioInterno) {
+    return res.status(400).json({ error: 'Elegí a qué cliente pertenece el usuario (o marcalo como usuario interno de Puntal)' });
+  }
+  const client = await pool.connect();
   try {
     const hash = password ? await hashearPassword(password) : null;
-    await pool.query(
+    await client.query('BEGIN');
+    await client.query(
       `INSERT INTO usuarios (id, nombre, email, rol, cliente_id, activo, password_hash, herramientas_internas, usuario_interno)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (id) DO UPDATE SET nombre=$2, email=$3, rol=$4, cliente_id=$5, activo=$6,
-         password_hash = CASE WHEN $7::text IS NULL THEN usuarios.password_hash ELSE $7::text END,
-         herramientas_internas=$8, usuario_interno=$9`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
       [id, nombre, email, rol, clienteId, activo !== false, hash, herramientasInternas, usuarioInterno]
     );
-    res.status(201).json({ ...req.body, rol, clienteId, email, herramientasInternas, usuarioInterno });
+    for (const c of clientesAdminIds) {
+      await client.query('INSERT INTO usuario_clientes (usuario_id, cliente_id) VALUES ($1, $2)', [id, c]);
+    }
+    await client.query('COMMIT');
+    res.status(201).json({ ...req.body, rol, clienteId, email, herramientasInternas, usuarioInterno, clientesAdmin: clientesAdminIds });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     const msg = uniqueViolation(err);
     if (msg) return res.status(409).json({ error: msg });
+    if (err && err.code === '23505') return res.status(409).json({ error: 'Ya existe un usuario con ese id' });
+    console.error('POST /api/usuarios error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    client.release();
   }
 });
 
@@ -1385,12 +1671,22 @@ app.put('/api/usuarios/:id', async (req, res) => {
   const bloqueo = await verificarLockPropio('usuarios', req.params.id, sesion);
   if (bloqueo) return res.status(409).json({ error: 'Lo está editando ' + bloqueo.usuarioNombre });
   const { nombre, password, activo } = req.body || {};
-  // admin_cliente y 'usuario' administrador no pueden reasignar el usuario a otro cliente.
-  const clienteId = (sesion.rol === 'admin_cliente' || sesion.rol === 'usuario')
-    ? sesion.cliente_id
-    : ((req.body || {}).clienteId || null);
-  if (rol !== 'admin_general' && !clienteId) {
-    return res.status(400).json({ error: 'Los usuarios con rol usuario o admin_cliente necesitan un cliente asociado' });
+  const actual = await datosCuenta(req.params.id);
+  if (!actual) return res.status(404).json({ error: 'Usuario no encontrado' });
+  // Solo admin_general cambia el cliente al que pertenece la cuenta.
+  const clienteId = sesion.rol === 'admin_general'
+    ? (Object.prototype.hasOwnProperty.call(req.body || {}, 'clienteId') ? (req.body.clienteId || null) : actual.clienteId)
+    : actual.clienteId;
+  // Clientes que administra: solo admin_general. Si pasa a otro rol, se vacía.
+  let clientesAdminIds = null; // null = no cambia
+  if (rol !== 'admin_cliente') clientesAdminIds = [];
+  else if (sesion.rol === 'admin_general' && Array.isArray((req.body || {}).clientesAdmin)) {
+    const v = await validarClientesAdmin(req.body.clientesAdmin);
+    if (v.error) return res.status(400).json({ error: v.error });
+    clientesAdminIds = v.ids;
+  }
+  if (rol === 'admin_cliente' && !(clientesAdminIds || actual.clientesAdmin).length) {
+    return res.status(400).json({ error: 'Elegí al menos un cliente que administre' });
   }
   // Herramientas Puntal: solo admin_general lo otorga, y solo si el frontend
   // mandó el campo (el formulario lo omite si quien edita no es admin_general
@@ -1402,9 +1698,15 @@ app.put('/api/usuarios/:id', async (req, res) => {
   const usuarioInterno = (sesion.rol === 'admin_general' && typeof (req.body || {}).usuarioInterno === 'boolean')
     ? req.body.usuarioInterno
     : null;
+  const usuarioInternoFinal = usuarioInterno === null ? actual.usuarioInterno : usuarioInterno;
+  if (rol === 'usuario' && !clienteId && !usuarioInternoFinal) {
+    return res.status(400).json({ error: 'Elegí a qué cliente pertenece el usuario (o marcalo como usuario interno de Puntal)' });
+  }
+  const client = await pool.connect();
   try {
     const hash = password ? await hashearPassword(password) : null;
-    await pool.query(
+    await client.query('BEGIN');
+    await client.query(
       // Herramientas Puntal requiere Usuario interno: el valor final de
       // herramientas_internas se combina con el valor final (nuevo o
       // existente) de usuario_interno, nunca puede quedar en true solo.
@@ -1416,12 +1718,23 @@ app.put('/api/usuarios/:id', async (req, res) => {
        WHERE id=$1`,
       [req.params.id, nombre, email, rol, clienteId, activo !== false, hash, herramientasInternas, usuarioInterno]
     );
-    res.json({ ...req.body, id: req.params.id, rol, clienteId, email });
+    if (clientesAdminIds) {
+      await client.query('DELETE FROM usuario_clientes WHERE usuario_id = $1', [req.params.id]);
+      for (const c of clientesAdminIds) {
+        await client.query('INSERT INTO usuario_clientes (usuario_id, cliente_id) VALUES ($1, $2)', [req.params.id, c]);
+      }
+    }
+    await client.query('COMMIT');
+    res.json({ ...req.body, id: req.params.id, rol, clienteId, email,
+               clientesAdmin: clientesAdminIds || actual.clientesAdmin });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     const msg = uniqueViolation(err);
     if (msg) return res.status(409).json({ error: msg });
     console.error('/api/usuarios PUT error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    client.release();
   }
 });
 
@@ -1455,21 +1768,15 @@ app.get('/api/permisos', async (req, res) => {
         'SELECT usuario_id AS "usuarioId", empresa_id AS "empresaId", campo_ids AS "campoIds", herramientas, nivel FROM permisos'
       )).rows);
     }
-    if (sesion.rol === 'admin_cliente') {
-      return res.json((await pool.query(
-        `SELECT p.usuario_id AS "usuarioId", p.empresa_id AS "empresaId", p.campo_ids AS "campoIds", p.herramientas, p.nivel
-           FROM permisos p JOIN usuarios u ON u.id = p.usuario_id
-          WHERE u.cliente_id = $1`,
-        [sesion.cliente_id]
-      )).rows);
-    }
-    // 'usuario' administrador de empresa: solo ve los permisos de las empresas que administra.
+    // Los demás: permisos sobre empresas de los clientes que administra y sobre
+    // las empresas donde tiene nivel 'administrar'. Nunca los de otros clientes.
     const empresas = await empresasQueAdministraUsuario(sesion.id);
-    if (!empresas.length) return res.status(403).json({ error: 'Sin permiso' });
+    if (!clientesAdmin(sesion).length && !empresas.length) return res.status(403).json({ error: 'Sin permiso' });
     const r = await pool.query(
-      `SELECT usuario_id AS "usuarioId", empresa_id AS "empresaId", campo_ids AS "campoIds", herramientas, nivel
-         FROM permisos WHERE empresa_id = ANY($1)`,
-      [empresas]
+      `SELECT p.usuario_id AS "usuarioId", p.empresa_id AS "empresaId", p.campo_ids AS "campoIds", p.herramientas, p.nivel
+         FROM permisos p JOIN empresas e ON e.id = p.empresa_id
+        WHERE e.cliente_id = ANY($1::text[]) OR p.empresa_id = ANY($2::text[])`,
+      [clientesAdmin(sesion), empresas]
     );
     res.json(r.rows);
   } catch (err) { res.status(500).json({ error: 'Error interno del servidor' }); }
@@ -1484,10 +1791,15 @@ app.post('/api/permisos', async (req, res) => {
   if (!(await puedeSobreUsuario(sesion, usuarioId))) {
     return res.status(403).json({ error: 'No podés asignar permisos a este usuario' });
   }
-  // admin_general y admin_cliente ya tienen acceso pleno por su rol — una fila
-  // en `permisos` solo tiene sentido (y efecto) para el rol 'usuario'.
-  if ((await rolDeUsuario(usuarioId)) !== 'usuario') {
-    return res.status(400).json({ error: 'Este usuario ya administra todo su alcance por su rol; no necesita un permiso por empresa' });
+  // admin_general ya tiene acceso pleno. Un admin_cliente sí puede tener permisos
+  // por empresa, pero solo en clientes que NO administra (en los suyos ya tiene todo).
+  const destino = await datosCuenta(usuarioId);
+  if (!destino) return res.status(404).json({ error: 'Usuario no encontrado' });
+  if (destino.rol === 'admin_general') {
+    return res.status(400).json({ error: 'Este usuario ya tiene acceso a todo; no necesita un permiso por empresa' });
+  }
+  if (destino.rol === 'admin_cliente' && destino.clientesAdmin.indexOf(await clienteDeEmpresa(empresaId)) >= 0) {
+    return res.status(400).json({ error: 'Este usuario ya administra el cliente de esa empresa; no necesita un permiso por empresa' });
   }
   if (!(await puedeAdministrarEmpresa(sesion, empresaId))) {
     return res.status(403).json({ error: 'No podés asignar permisos sobre esta empresa' });
@@ -1500,7 +1812,10 @@ app.post('/api/permisos', async (req, res) => {
   // nivel='administrar' implica acceso a TODOS los campos y herramientas de la
   // empresa (docs/Roles y permisos.txt) — se ignoran restricciones parciales.
   const campoIdsFinal = nivelFinal === 'administrar' ? [] : (campoIds || []);
-  const herramientasFinal = nivelFinal === 'administrar' ? [] : (herramientas || []);
+  // Solo herramientas que el cliente de la empresa tiene contratadas (025).
+  const contratadas = await herramientasDeCliente(await clienteDeEmpresa(empresaId));
+  const herramientasFinal = nivelFinal === 'administrar' ? []
+    : (herramientas || []).filter(function (h) { return contratadas.indexOf(h) !== -1; });
 
   const bloqueo = await verificarLockPropio('permisos', usuarioId + '_' + empresaId, sesion);
   if (bloqueo) return res.status(409).json({ error: 'Lo está editando ' + bloqueo.usuarioNombre });
@@ -1695,16 +2010,6 @@ async function clienteDeCampo(campoId) {
 //   sigue sin acceso a esta pantalla ni a /api/usuarios ni a /api/permisos.
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function clienteDeUsuario(usuarioId) {
-  const r = await pool.query('SELECT cliente_id FROM usuarios WHERE id = $1', [usuarioId]);
-  return r.rows.length ? r.rows[0].cliente_id : null;
-}
-
-async function rolDeUsuario(usuarioId) {
-  const r = await pool.query('SELECT rol FROM usuarios WHERE id = $1', [usuarioId]);
-  return r.rows.length ? r.rows[0].rol : null;
-}
-
 // Empresas donde este usuario (rol 'usuario') tiene nivel='administrar' — lo
 // habilita a delegar ver/cargar en esa empresa puntual (docs/Roles y permisos.txt).
 async function empresasQueAdministraUsuario(usuarioId) {
@@ -1716,56 +2021,107 @@ async function empresasQueAdministraUsuario(usuarioId) {
 }
 
 // ¿Puede 'sesion' administrar permisos sobre esta empresa puntual?
-// admin_general: siempre. admin_cliente: si la empresa es de su cliente.
-// usuario: solo si tiene nivel='administrar' en esa empresa específica.
+// admin_general: siempre. Quien administra el cliente de la empresa: sí.
+// Cualquiera con nivel='administrar' en esa empresa específica: sí.
 async function puedeAdministrarEmpresa(sesion, empresaId) {
   if (sesion.rol === 'admin_general') return true;
-  if (sesion.rol === 'admin_cliente') return (await clienteDeEmpresa(empresaId)) === sesion.cliente_id;
-  if (sesion.rol === 'usuario') return (await empresasQueAdministraUsuario(sesion.id)).indexOf(empresaId) >= 0;
-  return false;
+  if (administraCliente(sesion, await clienteDeEmpresa(empresaId))) return true;
+  return (await empresasQueAdministraUsuario(sesion.id)).indexOf(empresaId) >= 0;
 }
 
-// admin_cliente puede crear/reasignar 'usuario' o 'admin_cliente', nunca 'admin_general'.
-// Un 'usuario' administrador de empresa solo puede crear/reasignar 'usuario' (nunca
-// admin_cliente/admin_general — no delega su propio nivel de administración).
+// Solo admin_general crea/asigna admin_cliente o admin_general. Los demás
+// (administrador de cliente o de empresa) solo crean/reasignan 'usuario'.
 function puedeAsignarRol(sesion, rolDestino) {
   if (sesion.rol === 'admin_general') return true;
-  // admin_cliente solo crea/reasigna 'usuario' — nunca admin_cliente ni admin_general.
-  // El único que da de alta un admin_cliente es admin_general (docs/Roles y permisos.txt).
-  if (sesion.rol === 'admin_cliente') return rolDestino === 'usuario';
-  if (sesion.rol === 'usuario') return rolDestino === 'usuario';
-  return false;
+  return rolDestino === 'usuario';
 }
 
-// ¿Puede este otorgante gestionar (editar/borrar/asignarle permisos a) este usuario?
-// admin_cliente: solo usuarios de su propio cliente, y nunca un admin_general.
-// usuario administrador de empresa: solo usuarios 'usuario' de su mismo cliente
-// (el recorte a "esta empresa puntual" para permisos lo hace puedeAdministrarEmpresa).
+// Clientes sobre los que esta sesión gestiona usuarios: los que administra
+// (usuario_clientes) + los de las empresas donde tiene nivel 'administrar'.
+async function clientesQueGestiona(sesion) {
+  const out = clientesAdmin(sesion).slice();
+  const r = await pool.query(
+    `SELECT DISTINCT e.cliente_id FROM permisos p JOIN empresas e ON e.id = p.empresa_id
+      WHERE p.usuario_id = $1 AND p.nivel = 'administrar'`,
+    [sesion.id]
+  );
+  r.rows.forEach(function (x) { if (x.cliente_id && out.indexOf(x.cliente_id) < 0) out.push(x.cliente_id); });
+  return out;
+}
+
+const SQL_USUARIO_COLS = `u.id, u.nombre, u.email, u.rol, u.cliente_id AS "clienteId", u.activo,
+       u.herramientas_internas AS "herramientasInternas", u.usuario_interno AS "usuarioInterno",
+       ARRAY(SELECT uc.cliente_id FROM usuario_clientes uc WHERE uc.usuario_id = u.id ORDER BY 1) AS "clientesAdmin",
+       ARRAY(SELECT DISTINCT e.cliente_id FROM permisos p JOIN empresas e ON e.id = p.empresa_id
+              WHERE p.usuario_id = u.id ORDER BY 1) AS "clientesPermisos"`;
+
+// Clientes con los que trabaja una cuenta: el de la cuenta, los que administra
+// y los de las empresas donde tiene permiso.
+function clientesDeCuenta(u) {
+  const out = [];
+  [u.clienteId].concat(u.clientesAdmin || [], u.clientesPermisos || []).forEach(function (c) {
+    if (c && out.indexOf(c) < 0) out.push(c);
+  });
+  return out;
+}
+
+// ¿Puede esta sesión gestionar la CUENTA (datos, rol, activo, borrado y sus
+// permisos)? admin_general: siempre. Los demás: solo cuentas 'usuario' que no
+// son personal de Puntal y que trabajan SOLO con clientes que gestiona. Una
+// cuenta que trabaja con un cliente ajeno (o con varios, si no los gestiona a
+// todos) queda en manos del admin_general — así un cliente no puede afectar el
+// acceso que esa persona tiene en otro (decisión 2026-11-24). Nunca a sí mismo.
+function cuentaGestionable(sesion, u, gestiona) {
+  if (sesion.rol === 'admin_general') return true;
+  if (!u || u.id === sesion.id) return false;
+  if (u.rol !== 'usuario' || u.usuarioInterno) return false;
+  const cs = clientesDeCuenta(u);
+  return cs.length > 0 && cs.every(function (c) { return gestiona.indexOf(c) >= 0; });
+}
+
+async function datosCuenta(usuarioId) {
+  const r = await pool.query(`SELECT ${SQL_USUARIO_COLS} FROM usuarios u WHERE u.id = $1`, [usuarioId]);
+  return r.rows[0] || null;
+}
+
 async function puedeSobreUsuario(sesion, usuarioId) {
   if (sesion.rol === 'admin_general') return true;
-  if (sesion.rol === 'admin_cliente') {
-    // admin_cliente solo gestiona 'usuario' de su propio cliente — nunca a otro
-    // admin_cliente (ni a admin_general, ya cubierto por no ser 'usuario'), y
-    // nunca a sí mismo (evita autoeditarse el rol/permiso; explícito aunque hoy
-    // ya es imposible en la práctica porque su propio rol nunca es 'usuario').
-    if (usuarioId === sesion.id) return false;
-    const rolDestino = await rolDeUsuario(usuarioId);
-    if (rolDestino !== 'usuario') return false;
-    const clienteDestino = await clienteDeUsuario(usuarioId);
-    return clienteDestino === sesion.cliente_id;
+  return cuentaGestionable(sesion, await datosCuenta(usuarioId), await clientesQueGestiona(sesion));
+}
+
+// Valida y normaliza la lista de clientes que administra una cuenta (solo la
+// manda admin_general). Devuelve { ids } o { error }.
+async function validarClientesAdmin(lista) {
+  if (!Array.isArray(lista)) return { error: 'clientesAdmin tiene que ser una lista' };
+  const ids = lista.map(String).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  if (!ids.length) return { ids };
+  const r = await pool.query('SELECT id FROM clientes WHERE id = ANY($1::text[])', [ids]);
+  if (r.rows.length !== ids.length) return { error: 'Alguno de los clientes no existe' };
+  return { ids };
+}
+
+// Herramientas contratadas por el cliente (migración 025), como array.
+const SQL_HERRAMIENTAS_CLIENTE =
+  `ARRAY(SELECT ch.herramienta_id FROM cliente_herramientas ch WHERE ch.cliente_id = clientes.id ORDER BY 1) AS herramientas`;
+// Valida la lista de herramientas contratadas que manda admin_general: solo
+// herramientas propias asignables. Devuelve { ids } o { error }.
+async function validarHerramientasCliente(lista) {
+  if (!Array.isArray(lista)) return { error: 'herramientas tiene que ser una lista' };
+  const ids = Array.from(new Set(lista.filter(function (x) { return typeof x === 'string' && x; })));
+  if (!ids.length) return { ids: ids };
+  const r = await pool.query(
+    "SELECT id FROM herramientas WHERE id = ANY($1::text[]) AND tipo = 'propia' AND asignable = true", [ids]
+  );
+  if (r.rows.length !== ids.length) return { error: 'Alguna de las herramientas no existe o no se puede contratar' };
+  return { ids: ids };
+}
+async function guardarHerramientasCliente(db, clienteId, ids) {
+  await db.query('DELETE FROM cliente_herramientas WHERE cliente_id = $1', [clienteId]);
+  if (ids.length) {
+    await db.query(
+      'INSERT INTO cliente_herramientas (cliente_id, herramienta_id) SELECT $1, unnest($2::text[])', [clienteId, ids]
+    );
   }
-  if (sesion.rol === 'usuario') {
-    // Un 'usuario' administrador de empresa nunca administra su PROPIA cuenta ni
-    // su propio permiso — si pudiera, se autoasignaría/quitaría acceso a mano
-    // (el mismo criterio que admin_cliente, que estructuralmente nunca se
-    // administra a sí mismo porque su rol nunca es 'usuario').
-    if (usuarioId === sesion.id) return false;
-    const rolDestino = await rolDeUsuario(usuarioId);
-    if (rolDestino !== 'usuario') return false;
-    const clienteDestino = await clienteDeUsuario(usuarioId);
-    return clienteDestino === sesion.cliente_id;
-  }
-  return false;
 }
 
 app.get('/api/clientes', async (req, res) => {
@@ -1780,14 +2136,14 @@ app.get('/api/clientes', async (req, res) => {
       ? pool.query(`SELECT id, nombre, email, telefono, nombre_contacto AS "nombreContacto",
                            razon_social AS "razonSocial", cuit, direccion,
                            factura_centralizada AS "facturaCentralizada",
-                           activo, fecha_alta AS "fechaAlta" FROM clientes ORDER BY nombre`)
+                           activo, fecha_alta AS "fechaAlta", ${SQL_HERRAMIENTAS_CLIENTE} FROM clientes ORDER BY nombre`)
       : pool.query(
           `SELECT id, nombre, email, telefono, nombre_contacto AS "nombreContacto",
                   razon_social AS "razonSocial", cuit, direccion,
                   factura_centralizada AS "facturaCentralizada",
-                  activo, fecha_alta AS "fechaAlta"
-             FROM clientes WHERE id = $1 ORDER BY nombre`,
-          [sesion.cliente_id]
+                  activo, fecha_alta AS "fechaAlta", ${SQL_HERRAMIENTAS_CLIENTE}
+             FROM clientes WHERE id = ANY($1::text[]) ORDER BY nombre`,
+          [clientesAdmin(sesion)]
         );
     res.json((await q).rows);
   } catch (err) { res.status(500).json({ error: 'Error interno del servidor' }); }
@@ -1803,8 +2159,17 @@ app.post('/api/clientes', async (req, res) => {
   const errCuit = errorCuitSiCambio(c.cuit, null);
   if (errCuit) return res.status(400).json({ error: errCuit });
   if (c.email && !emailValido(c.email)) return res.status(400).json({ error: 'El email no tiene un formato válido' });
+  // Herramientas contratadas (migración 025). Si no viene la lista, el cliente
+  // queda sin herramientas (o conserva las que tenía, si ya existía).
+  let herrCli = null;
+  if (c.herramientas !== undefined) {
+    herrCli = await validarHerramientasCliente(c.herramientas);
+    if (herrCli.error) return res.status(400).json({ error: herrCli.error });
+  }
+  const db = await pool.connect();
   try {
-    await pool.query(
+    await db.query('BEGIN');
+    await db.query(
       `INSERT INTO clientes (id, nombre, email, telefono, nombre_contacto, razon_social, cuit,
                              direccion, factura_centralizada, activo, fecha_alta)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
@@ -1816,20 +2181,25 @@ app.post('/api/clientes', async (req, res) => {
        c.facturaCentralizada !== false, c.activo !== false,
        c.fechaAlta || new Date().toISOString().slice(0,10)]
     );
-    res.status(201).json(c);
+    if (herrCli) await guardarHerramientasCliente(db, c.id, herrCli.ids);
+    await db.query('COMMIT');
   } catch (err) {
+    await db.query('ROLLBACK').catch(() => {});
+    db.release();
     const msg = uniqueViolation(err);
     if (msg) return res.status(409).json({ error: msg });
-    res.status(500).json({ error: 'Error interno del servidor' });
+    return res.status(500).json({ error: 'Error interno del servidor' });
   }
+  db.release();
+  res.status(201).json(Object.assign({}, c, { herramientas: herrCli ? herrCli.ids : await herramientasDeCliente(c.id) }));
 });
 
 app.put('/api/clientes/:id', async (req, res) => {
   const sesion = await obtenerSesion(req);
   if (!sesion) return res.status(401).json({ error: 'No autenticado' });
   if (sesion.rol === 'usuario') return res.status(403).json({ error: 'Sin permiso' });
-  // admin_cliente solo puede editar su propio cliente
-  if (sesion.rol === 'admin_cliente' && sesion.cliente_id !== req.params.id)
+  // admin_cliente solo edita los clientes que administra
+  if (!administraCliente(sesion, req.params.id))
     return res.status(403).json({ error: 'Sin permiso sobre este cliente' });
   const bloqueoC = await verificarLockPropio('clientes', req.params.id, sesion);
   if (bloqueoC) return res.status(409).json({ error: 'Lo está editando ' + bloqueoC.usuarioNombre });
@@ -1839,15 +2209,31 @@ app.put('/api/clientes/:id', async (req, res) => {
     const actual = await pool.query('SELECT cuit FROM clientes WHERE id = $1', [req.params.id]);
     const errCuit = errorCuitSiCambio(c.cuit, actual.rows[0] ? actual.rows[0].cuit : null);
     if (errCuit) return res.status(400).json({ error: errCuit });
-    await pool.query(
-      `UPDATE clientes SET nombre=$2, email=$3, telefono=$4, nombre_contacto=$5,
-          razon_social=$6, cuit=$7, direccion=$8, factura_centralizada=$9, activo=$10
-       WHERE id=$1`,
-      [c.id, c.nombre, c.email||null, c.telefono||null, c.nombreContacto||null,
-       c.razonSocial||null, c.cuit||null, c.direccion||null,
-       c.facturaCentralizada !== false, c.activo !== false]
-    );
-    res.json(c);
+    // Herramientas contratadas: solo las cambia admin_general (es lo que Puntal
+    // le vende al cliente). Si las manda un admin_cliente, se ignoran.
+    let herrCli = null;
+    if (sesion.rol === 'admin_general' && c.herramientas !== undefined) {
+      herrCli = await validarHerramientasCliente(c.herramientas);
+      if (herrCli.error) return res.status(400).json({ error: herrCli.error });
+    }
+    const db = await pool.connect();
+    try {
+      await db.query('BEGIN');
+      await db.query(
+        `UPDATE clientes SET nombre=$2, email=$3, telefono=$4, nombre_contacto=$5,
+            razon_social=$6, cuit=$7, direccion=$8, factura_centralizada=$9, activo=$10
+         WHERE id=$1`,
+        [c.id, c.nombre, c.email||null, c.telefono||null, c.nombreContacto||null,
+         c.razonSocial||null, c.cuit||null, c.direccion||null,
+         c.facturaCentralizada !== false, c.activo !== false]
+      );
+      if (herrCli) await guardarHerramientasCliente(db, c.id, herrCli.ids);
+      await db.query('COMMIT');
+    } catch (e) {
+      await db.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally { db.release(); }
+    res.json(Object.assign({}, c, { herramientas: await herramientasDeCliente(c.id) }));
   } catch (err) {
     const msg = uniqueViolation(err);
     if (msg) return res.status(409).json({ error: msg });
@@ -1872,6 +2258,10 @@ app.delete('/api/clientes/:id', async (req, res) => {
   }
 });
 
+// Herramientas contratadas por el cliente de la empresa (migración 025): las
+// únicas que se pueden asignar en un permiso de esa empresa.
+const SQL_HERRAMIENTAS_EMPRESA =
+  `ARRAY(SELECT ch.herramienta_id FROM cliente_herramientas ch WHERE ch.cliente_id = e.cliente_id ORDER BY 1) AS "herramientasCliente"`;
 app.get('/api/empresas', async (req, res) => {
   const sesion = await obtenerSesion(req);
   if (!sesion) return res.status(401).json({ error: 'No autenticado' });
@@ -1879,21 +2269,19 @@ app.get('/api/empresas', async (req, res) => {
     // admin_general: todas. admin_cliente: todas las de su propio cliente (no
     // depende de ninguna fila en `permisos`). usuario: solo donde tiene permiso.
     const q = sesion.rol === 'admin_general'
-      ? pool.query(`SELECT id, cliente_id AS "clienteId", razon_social AS "razonSocial", cuit,
-                           condicion_iva AS "condicionIVA", direccion, activo FROM empresas ORDER BY razon_social`)
-      : sesion.rol === 'admin_cliente'
-      ? pool.query(
-          `SELECT id, cliente_id AS "clienteId", razon_social AS "razonSocial", cuit,
-                  condicion_iva AS "condicionIVA", direccion, activo
-             FROM empresas WHERE cliente_id = $1 ORDER BY razon_social`,
-          [sesion.cliente_id]
-        )
+      ? pool.query(`SELECT e.id, e.cliente_id AS "clienteId", e.razon_social AS "razonSocial", e.cuit,
+                           e.condicion_iva AS "condicionIVA", e.direccion, e.activo,
+                           ${SQL_HERRAMIENTAS_EMPRESA} FROM empresas e ORDER BY e.razon_social`)
       : pool.query(
+          // Las de los clientes que administra + las que tiene por permiso propio.
           `SELECT e.id, e.cliente_id AS "clienteId", e.razon_social AS "razonSocial", e.cuit,
-                  e.condicion_iva AS "condicionIVA", e.direccion, e.activo
-             FROM empresas e JOIN permisos p ON p.empresa_id = e.id
-            WHERE p.usuario_id = $1 ORDER BY e.razon_social`,
-          [sesion.id]
+                  e.condicion_iva AS "condicionIVA", e.direccion, e.activo,
+                  ${SQL_HERRAMIENTAS_EMPRESA}
+             FROM empresas e
+            WHERE e.cliente_id = ANY($2::text[])
+               OR EXISTS (SELECT 1 FROM permisos p WHERE p.empresa_id = e.id AND p.usuario_id = $1)
+            ORDER BY e.razon_social`,
+          [sesion.id, clientesAdmin(sesion)]
         );
     res.json((await q).rows);
   } catch (err) { res.status(500).json({ error: 'Error interno del servidor' }); }
@@ -1928,7 +2316,7 @@ app.post('/api/empresas', async (req, res) => {
   if (sesion.rol === 'usuario') return res.status(403).json({ error: 'Sin permiso' });
   const e = req.body;
   if (!e.id || !e.razonSocial || !e.clienteId) return res.status(400).json({ error: 'Faltan campos obligatorios' });
-  if (sesion.rol === 'admin_cliente' && sesion.cliente_id !== e.clienteId)
+  if (!administraCliente(sesion, e.clienteId))
     return res.status(403).json({ error: 'Sin permiso sobre ese cliente' });
   const errCuit = errorCuitSiCambio(e.cuit, null);
   if (errCuit) return res.status(400).json({ error: errCuit });
@@ -1960,9 +2348,8 @@ app.put('/api/empresas/:id', async (req, res) => {
   if (sesion.rol === 'usuario') return res.status(403).json({ error: 'Sin permiso' });
   const e = { ...req.body, id: req.params.id };
   try {
-    if (sesion.rol === 'admin_cliente') {
-      const cid = await clienteDeEmpresa(req.params.id);
-      if (cid !== sesion.cliente_id) return res.status(403).json({ error: 'Sin permiso sobre esa empresa' });
+    if (!administraCliente(sesion, await clienteDeEmpresa(req.params.id))) {
+      return res.status(403).json({ error: 'Sin permiso sobre esa empresa' });
     }
     const bloqueo = await verificarLockPropio('empresas', req.params.id, sesion);
     if (bloqueo) return res.status(409).json({ error: 'Lo está editando ' + bloqueo.usuarioNombre });
@@ -1987,9 +2374,8 @@ app.delete('/api/empresas/:id', async (req, res) => {
   if (!sesion) return res.status(401).json({ error: 'No autenticado' });
   if (sesion.rol === 'usuario') return res.status(403).json({ error: 'Sin permiso' });
   try {
-    if (sesion.rol === 'admin_cliente') {
-      const cid = await clienteDeEmpresa(req.params.id);
-      if (cid !== sesion.cliente_id) return res.status(403).json({ error: 'Sin permiso sobre esa empresa' });
+    if (!administraCliente(sesion, await clienteDeEmpresa(req.params.id))) {
+      return res.status(403).json({ error: 'Sin permiso sobre esa empresa' });
     }
     const bloqueo = await verificarLockPropio('empresas', req.params.id, sesion);
     if (bloqueo) return res.status(409).json({ error: 'Lo está editando ' + bloqueo.usuarioNombre });
@@ -2094,15 +2480,18 @@ app.get('/api/campos', async (req, res) => {
       q = pool.query(`SELECT id, empresa_id AS "empresaId", nombre, localidad, partido, provincia,
                              ha_totales AS "haTotales" FROM campos ORDER BY nombre`);
     } else if (sesion.rol === 'admin_cliente') {
-      // Todos los campos de las empresas de su propio cliente, sin depender
-      // de ninguna fila en `permisos` (no la necesita).
+      // Todos los campos de los clientes que administra (sin depender de
+      // `permisos`) + los habilitados por permiso en empresas de otros clientes.
       q = pool.query(
-        `SELECT c.id, c.empresa_id AS "empresaId", c.nombre, c.localidad,
+        `SELECT DISTINCT c.id, c.empresa_id AS "empresaId", c.nombre, c.localidad,
                 c.partido, c.provincia, c.ha_totales AS "haTotales"
            FROM campos c
            JOIN empresas e ON e.id = c.empresa_id
-          WHERE e.cliente_id = $1 ORDER BY c.nombre`,
-        [sesion.cliente_id]
+          WHERE e.cliente_id = ANY($1::text[])
+             OR EXISTS (SELECT 1 FROM permisos p WHERE p.empresa_id = c.empresa_id AND p.usuario_id = $2
+                          AND (p.campo_ids = '{}' OR c.id = ANY(p.campo_ids)))
+          ORDER BY c.nombre`,
+        [clientesAdmin(sesion), sesion.id]
       );
     } else {
       q = pool.query(
@@ -2126,9 +2515,8 @@ app.post('/api/campos', async (req, res) => {
   if (!k.id || !k.nombre || !k.empresaId) return res.status(400).json({ error: 'Faltan campos obligatorios' });
   if (k.haTotales != null && Number(k.haTotales) < 0) return res.status(400).json({ error: 'Las hectáreas totales no pueden ser negativas' });
   try {
-    if (sesion.rol === 'admin_cliente') {
-      const cid = await clienteDeEmpresa(k.empresaId);
-      if (cid !== sesion.cliente_id) return res.status(403).json({ error: 'Sin permiso sobre esa empresa' });
+    if (!administraCliente(sesion, await clienteDeEmpresa(k.empresaId))) {
+      return res.status(403).json({ error: 'Sin permiso sobre esa empresa' });
     }
     await pool.query(
       `INSERT INTO campos (id, empresa_id, nombre, localidad, partido, provincia, ha_totales)
@@ -2153,9 +2541,8 @@ app.put('/api/campos/:id', async (req, res) => {
   const k = { ...req.body, id: req.params.id };
   if (k.haTotales != null && Number(k.haTotales) < 0) return res.status(400).json({ error: 'Las hectáreas totales no pueden ser negativas' });
   try {
-    if (sesion.rol === 'admin_cliente') {
-      const cid = await clienteDeCampo(req.params.id);
-      if (cid !== sesion.cliente_id) return res.status(403).json({ error: 'Sin permiso sobre ese campo' });
+    if (!administraCliente(sesion, await clienteDeCampo(req.params.id))) {
+      return res.status(403).json({ error: 'Sin permiso sobre ese campo' });
     }
     const bloqueo = await verificarLockPropio('campos', req.params.id, sesion);
     if (bloqueo) return res.status(409).json({ error: 'Lo está editando ' + bloqueo.usuarioNombre });
@@ -2177,9 +2564,8 @@ app.delete('/api/campos/:id', async (req, res) => {
   if (!sesion) return res.status(401).json({ error: 'No autenticado' });
   if (sesion.rol === 'usuario') return res.status(403).json({ error: 'Sin permiso' });
   try {
-    if (sesion.rol === 'admin_cliente') {
-      const cid = await clienteDeCampo(req.params.id);
-      if (cid !== sesion.cliente_id) return res.status(403).json({ error: 'Sin permiso sobre ese campo' });
+    if (!administraCliente(sesion, await clienteDeCampo(req.params.id))) {
+      return res.status(403).json({ error: 'Sin permiso sobre ese campo' });
     }
     const bloqueo = await verificarLockPropio('campos', req.params.id, sesion);
     if (bloqueo) return res.status(409).json({ error: 'Lo está editando ' + bloqueo.usuarioNombre });
@@ -2427,10 +2813,12 @@ app.post('/api/carga-excel/plan', async (req, res) => {
   try {
     const sesion = await obtenerSesion(req);
     if (!sesion) { return res.status(401).json({ error: 'No autenticado' }); }
-    if (sesion.rol !== 'admin_general' && sesion.rol !== 'admin_cliente') {
-      return res.status(403).json({ error: 'La carga masiva desde Excel la hace un administrador' });
-    }
     if (!empresaId) { return res.status(400).json({ error: 'Falta empresaId' }); }
+    // La hace quien administra el cliente de ESA empresa (no alcanza con ser
+    // admin_cliente de otro cliente, ni con nivel 'administrar' en la empresa).
+    if (!administraCliente(sesion, await clienteDeEmpresa(empresaId))) {
+      return res.status(403).json({ error: 'La carga masiva desde Excel la hace un administrador del cliente' });
+    }
     const permiso = await obtenerPermiso(req, empresaId);
     if (!permiso) { return res.status(403).json({ error: 'Sin acceso a esta empresa' }); }
 
@@ -3488,7 +3876,8 @@ app.delete('/api/comprobantes/:id', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // DATOS OPERATIVOS DE LABORES E INSUMOS DE UNA EMPRESA
 // Lo que borra el Reset del tablero (client-src/2026-10-30: movimientos, OT,
-// cierres, TC mensual y tarifas de referencia; los catálogos no se tocan) y
+// cierres, TC mensual, tarifas de referencia y precios para costos; los
+// catálogos no se tocan) y
 // lo que reemplaza la carga desde Excel antes de escribir lo nuevo.
 // ─────────────────────────────────────────────────────────────────────────────
 async function borrarOperativoInsumosOt(client, empresaId) {
@@ -3500,6 +3889,7 @@ async function borrarOperativoInsumosOt(client, empresaId) {
   await client.query('DELETE FROM cierres_stock WHERE empresa_id=$1', [empresaId]);
   await client.query('DELETE FROM tipo_cambio_mensual WHERE empresa_id=$1', [empresaId]);
   await client.query('DELETE FROM tarifas_referencia_labor WHERE empresa_id=$1', [empresaId]);
+  await client.query('DELETE FROM precios_costo WHERE empresa_id=$1', [empresaId]);
   await client.query('DELETE FROM contadores_ot WHERE empresa_id=$1', [empresaId]);
   return n;
 }
@@ -3542,10 +3932,12 @@ app.post('/api/carga-excel/registro', async (req, res) => {
   try {
     const sesion = await obtenerSesion(req);
     if (!sesion) { return res.status(401).json({ error: 'No autenticado' }); }
-    if (sesion.rol !== 'admin_general' && sesion.rol !== 'admin_cliente') {
-      return res.status(403).json({ error: 'La carga masiva desde Excel la hace un administrador' });
-    }
     if (!empresaId) { return res.status(400).json({ error: 'Falta empresaId' }); }
+    // La hace quien administra el cliente de ESA empresa (no alcanza con ser
+    // admin_cliente de otro cliente, ni con nivel 'administrar' en la empresa).
+    if (!administraCliente(sesion, await clienteDeEmpresa(empresaId))) {
+      return res.status(403).json({ error: 'La carga masiva desde Excel la hace un administrador del cliente' });
+    }
     const permiso = await obtenerPermiso(req, empresaId);
     if (!permiso) { return res.status(403).json({ error: 'Sin acceso a esta empresa' }); }
 
@@ -3833,6 +4225,79 @@ app.put('/api/tarifas-referencia-labor', async (req, res) => {
   } catch (err) {
     console.error('/api/tarifas-referencia-labor PUT error:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRECIOS PARA COSTOS (tablero_insumos_ot, BUILD 32 del cliente, migración 027)
+// Solo para la solapa Costos, por empresa y campaña. Mismo formato que el
+// state.preciosCosto del cliente: {campaniaId:{ins:{insumoId:{p,m}}, lab:{'LP|id':{p,m}}}}.
+// ─────────────────────────────────────────────────────────────────────────────
+app.get('/api/precios-costo', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const empresaId = req.query.empresaId;
+    if (!empresaId) return res.status(400).json({ error: 'Falta empresaId' });
+    const permiso = await obtenerPermiso(req, empresaId);
+    if (!permiso) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    if (!puedeEnHerramienta(permiso, 'tablero_insumos_ot', 'ver')) return res.status(403).json({ error: 'Tu usuario no tiene acceso a Registro de Labores e Insumos' });
+    const r = await pool.query(
+      'SELECT campania_id AS "campaniaId", tipo, clave, precio, moneda FROM precios_costo WHERE empresa_id = $1', [empresaId]);
+    const out = {};
+    r.rows.forEach(row => {
+      const c = out[row.campaniaId] = out[row.campaniaId] || { ins: {}, lab: {} };
+      c[row.tipo][row.clave] = { p: Number(row.precio), m: row.moneda };
+    });
+    res.json(out);
+  } catch (err) {
+    console.error('/api/precios-costo GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guarda los precios de una campaña: solo las claves que vienen en "cambios"
+// (las filas que el usuario tenía a la vista); p vacío o 0 = se borra (vuelve al de stock).
+// Body: {empresaId, campaniaId, cambios:[{tipo:'ins'|'lab', clave, p, m}]}
+app.put('/api/precios-costo', async (req, res) => {
+  const b = req.body || {};
+  let client = null;
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (!b.empresaId || !b.campaniaId || !Array.isArray(b.cambios)) return res.status(400).json({ error: 'Faltan datos' });
+    const permiso = await obtenerPermiso(req, b.empresaId);
+    if (!permiso) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    if (!puedeEnHerramienta(permiso, 'tablero_insumos_ot', 'cargar')) return res.status(403).json({ error: 'Tu usuario tiene permiso solo de consulta en esta herramienta.' });
+    const camp = await pool.query('SELECT 1 FROM campanias WHERE id = $1', [b.campaniaId]);
+    if (!camp.rows.length) return res.status(400).json({ error: 'La campaña no existe' });
+    for (const c of b.cambios) {
+      if (!c || (c.tipo !== 'ins' && c.tipo !== 'lab') || !c.clave) return res.status(400).json({ error: 'Precio inválido' });
+      const p = (c.p === null || c.p === undefined || c.p === '') ? null : Number(c.p);
+      if (p !== null && (!isFinite(p) || p < 0)) return res.status(400).json({ error: 'Precio inválido' });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    for (const c of b.cambios) {
+      const p = Number(c.p) || 0;
+      if (p > 0) {
+        await client.query(
+          `INSERT INTO precios_costo (empresa_id, campania_id, tipo, clave, precio, moneda) VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (empresa_id, campania_id, tipo, clave) DO UPDATE SET precio = EXCLUDED.precio, moneda = EXCLUDED.moneda`,
+          [b.empresaId, b.campaniaId, c.tipo, String(c.clave), p, c.m === 'USD' ? 'USD' : 'ARS']);
+      } else {
+        await client.query('DELETE FROM precios_costo WHERE empresa_id=$1 AND campania_id=$2 AND tipo=$3 AND clave=$4',
+          [b.empresaId, b.campaniaId, c.tipo, String(c.clave)]);
+      }
+    }
+    await client.query('COMMIT');
+    res.json({ status: 'ok' });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    console.error('/api/precios-costo PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -4568,4 +5033,360 @@ app.post('/api/pastoreos/restaurar', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 8080;
+// ─────────────────────────────────────────────────────────────────────────────
+// REGISTRO DE LLUVIAS Y NAPA (lluvias_napa.html, migración 026)
+// Niveles (los mismos guards del tablero): ver lee; cargar registra lluvias/napa,
+// crea y edita pluviómetros (también los de la empresa, sin campo) y períodos
+// fuera de servicio; administrar borra pluviómetros y períodos. Un pluviómetro
+// sin campo lo ve toda la empresa; con campo, solo quien tiene ese campo.
+// ─────────────────────────────────────────────────────────────────────────────
+const LLUV_HERR = 'lluvias_napa';
+const LLUV_MM_MAX = 400, LLUV_NAPA_MAX = 4;
+const LLUV_SQL_PUNTO = `SELECT id, empresa_id AS "empresaId", campo_id AS "campoId", nombre, localidad, ref, napa,
+       lat, lng, to_char(desde,'YYYY-MM-DD') AS desde, umbral::float AS umbral, obs, activo
+  FROM pluviometros`;
+
+async function permisoLluvias(req, res, empresaId, nivel) {
+  const sesion = await obtenerSesion(req);
+  if (!sesion) { res.status(401).json({ error: 'No autenticado' }); return null; }
+  if (!empresaId) { res.status(400).json({ error: 'Falta empresaId' }); return null; }
+  const permiso = await permisoDeSesion(sesion, empresaId);
+  if (!permiso) { res.status(403).json({ error: 'Sin acceso a esta empresa' }); return null; }
+  if (!puedeEnHerramienta(permiso, LLUV_HERR, 'ver')) { res.status(403).json({ error: 'Tu usuario no tiene acceso al Registro de Lluvias y Napa' }); return null; }
+  if (!puedeEnHerramienta(permiso, LLUV_HERR, nivel)) {
+    res.status(403).json({ error: nivel === 'administrar' ? 'Esta acción requiere permiso de administrar.' : 'Tu usuario tiene permiso solo de consulta.' });
+    return null;
+  }
+  return permiso;
+}
+function lluvFecha(f) { return typeof f === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f) && !isNaN(Date.parse(f)); }
+function lluvNum(v) { if (v === null || v === undefined || v === '') return null; const n = Number(v); return isFinite(n) ? n : NaN; }
+// Pluviómetros de la empresa que el usuario puede tocar, por id.
+async function lluvPuntosDe(db, permiso, empresaId, ids) {
+  const r = await db.query('SELECT id, campo_id FROM pluviometros WHERE empresa_id = $1 AND id = ANY($2)', [empresaId, ids]);
+  const out = {};
+  for (const p of r.rows) if (campoHabilitado(permiso, p.campo_id)) out[p.id] = p;
+  return out;
+}
+
+app.get('/api/lluvias', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'ver');
+    if (!permiso) return;
+    const ps = (await pool.query(LLUV_SQL_PUNTO + ' WHERE empresa_id = $1 ORDER BY id', [empresaId])).rows
+      .filter(p => campoHabilitado(permiso, p.campoId));
+    const ids = ps.map(p => p.id);
+    const regs = ids.length ? (await pool.query(
+      `SELECT pluviometro_id AS "puntoId", to_char(fecha,'YYYY-MM-DD') AS fecha, mm::float AS mm, napa::float AS napa, obs, adversidades
+         FROM lluvia_registros WHERE pluviometro_id = ANY($1) ORDER BY pluviometro_id, fecha`, [ids])).rows : [];
+    const fs = ids.length ? (await pool.query(
+      `SELECT id, pluviometro_id AS "puntoId", to_char(desde,'YYYY-MM-DD') AS desde, to_char(hasta,'YYYY-MM-DD') AS hasta, motivo
+         FROM pluviometros_fuera_servicio WHERE pluviometro_id = ANY($1) ORDER BY desde`, [ids])).rows : [];
+    res.json({
+      puntos: ps,
+      registros: regs,
+      fueraServicio: fs.map(x => Object.assign(x, { empresaId }))
+    });
+  } catch (err) {
+    console.error('/api/lluvias GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Alta o edición (upsert por id) de un pluviómetro.
+app.put('/api/lluvias/pluviometros', async (req, res) => {
+  try {
+    const p = req.body || {};
+    const empresaId = p.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const nombre = String(p.nombre || '').trim();
+    if (!nombre) return res.status(400).json({ error: 'El nombre del pluviómetro es obligatorio.' });
+    const campoId = p.campoId || null;
+    if (campoId) {
+      const c = await pool.query('SELECT 1 FROM campos WHERE id = $1 AND empresa_id = $2', [campoId, empresaId]);
+      if (!c.rows.length) return res.status(400).json({ error: 'El campo no es de esta empresa.' });
+      if (!campoHabilitado(permiso, campoId)) return res.status(403).json({ error: 'Tu usuario no tiene habilitado ese campo.' });
+    }
+    const lat = lluvNum(p.lat), lng = lluvNum(p.lng), umbral = lluvNum(p.umbral);
+    if (Number.isNaN(lat) || Number.isNaN(lng) || Number.isNaN(umbral)) return res.status(400).json({ error: 'Coordenadas o umbral inválidos.' });
+    if ((lat === null) !== (lng === null)) return res.status(400).json({ error: 'Faltan la latitud o la longitud.' });
+    if (umbral !== null && (umbral < 0 || umbral > LLUV_NAPA_MAX)) return res.status(400).json({ error: 'El umbral de napa tiene que estar entre 0 y ' + LLUV_NAPA_MAX + ' m.' });
+    if (p.desde && !lluvFecha(p.desde)) return res.status(400).json({ error: 'Fecha de inicio inválida.' });
+    const id = p.id || ('plu_' + crypto.randomBytes(6).toString('hex'));
+    let ref = typeof p.ref === 'string' ? p.ref : '';
+    if (ref === 'pv:' + id) ref = '';   // un pluviómetro no puede ser su propia referencia
+
+    if (p.id) {
+      const ex = await pool.query('SELECT empresa_id, campo_id FROM pluviometros WHERE id = $1', [p.id]);
+      if (ex.rows.length) {
+        if (ex.rows[0].empresa_id !== empresaId) return res.status(404).json({ error: 'Pluviómetro no encontrado' });
+        if (!campoHabilitado(permiso, ex.rows[0].campo_id)) return res.status(403).json({ error: 'Tu usuario no tiene habilitado el campo de este pluviómetro.' });
+      }
+    }
+    await pool.query(
+      `INSERT INTO pluviometros (id, empresa_id, campo_id, nombre, localidad, ref, napa, lat, lng, desde, umbral, obs, activo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       ON CONFLICT (id) DO UPDATE SET campo_id=EXCLUDED.campo_id, nombre=EXCLUDED.nombre, localidad=EXCLUDED.localidad,
+         ref=EXCLUDED.ref, napa=EXCLUDED.napa, lat=EXCLUDED.lat, lng=EXCLUDED.lng, desde=EXCLUDED.desde,
+         umbral=EXCLUDED.umbral, obs=EXCLUDED.obs, activo=EXCLUDED.activo`,
+      [id, empresaId, campoId, nombre, String(p.localidad || '').trim(), ref, !!p.napa, lat, lng,
+       p.desde || null, umbral, String(p.obs || ''), p.activo !== false]
+    );
+    const r = await pool.query(LLUV_SQL_PUNTO + ' WHERE id = $1', [id]);
+    res.json(r.rows[0]);
+  } catch (err) {
+    console.error('/api/lluvias/pluviometros PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.delete('/api/lluvias/pluviometros/:id', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'administrar');
+    if (!permiso) return;
+    const ok = await lluvPuntosDe(pool, permiso, empresaId, [req.params.id]);
+    if (!ok[req.params.id]) return res.status(404).json({ error: 'Pluviómetro no encontrado' });
+    await pool.query('DELETE FROM pluviometros WHERE id = $1', [req.params.id]);  // registros y FS caen en cascada
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('/api/lluvias/pluviometros DELETE error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guardado en tanda (planilla del mes, carga del día, importación de Excel), en una
+// transacción: o se guarda todo o nada. cambios = [{puntoId, fecha, mm, napa, obs,
+// adversidades} | {puntoId, fecha, borrar:true}].
+app.post('/api/lluvias/registros', async (req, res) => {
+  const b = req.body || {};
+  const empresaId = b.empresaId;
+  const cambios = Array.isArray(b.cambios) ? b.cambios : null;
+  let client = null;
+  try {
+    const permiso = await permisoLluvias(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    if (!cambios || !cambios.length) return res.status(400).json({ error: 'No hay cambios para guardar.' });
+    if (cambios.length > 50000) return res.status(400).json({ error: 'Demasiados registros en una sola carga.' });
+    const hoy = new Date().toISOString().slice(0, 10);
+    const ids = Array.from(new Set(cambios.map(c => c && c.puntoId)));
+    const ok = await lluvPuntosDe(pool, permiso, empresaId, ids);
+    for (const c of cambios) {
+      if (!c || !ok[c.puntoId]) return res.status(403).json({ error: 'Hay registros de pluviómetros que no son de esta empresa o de tus campos.' });
+      if (!lluvFecha(c.fecha)) return res.status(400).json({ error: 'Fecha inválida: ' + c.fecha });
+      if (c.borrar) continue;
+      if (c.fecha > hoy) return res.status(400).json({ error: 'No se pueden cargar fechas futuras (' + c.fecha + ').' });
+      c.mm = lluvNum(c.mm); c.napa = lluvNum(c.napa);
+      if (Number.isNaN(c.mm) || (c.mm !== null && (c.mm < 0 || c.mm > LLUV_MM_MAX))) return res.status(400).json({ error: 'Lluvia fuera de rango el ' + c.fecha + ' (0 a ' + LLUV_MM_MAX + ' mm).' });
+      if (Number.isNaN(c.napa) || (c.napa !== null && (c.napa < 0 || c.napa > LLUV_NAPA_MAX))) return res.status(400).json({ error: 'Napa fuera de rango el ' + c.fecha + ' (0 a ' + LLUV_NAPA_MAX + ' m).' });
+      if (c.adversidades !== undefined && !Array.isArray(c.adversidades)) return res.status(400).json({ error: 'Adversidades inválidas.' });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    // Si el mismo día viene repetido en la tanda, vale el último.
+    const ultimo = {};
+    for (const c of cambios) ultimo[c.puntoId + '|' + c.fecha] = c;
+    const borrar = [], poner = [];
+    for (const k in ultimo) {
+      const c = ultimo[k];
+      if (c.borrar) borrar.push({ p: c.puntoId, f: c.fecha });
+      else poner.push({ p: c.puntoId, f: c.fecha, mm: c.mm, napa: c.napa, obs: String(c.obs || ''), adv: (c.adversidades || []).map(String) });
+    }
+    if (borrar.length) await client.query(
+      `DELETE FROM lluvia_registros r USING jsonb_to_recordset($1::jsonb) AS x(p text, f date)
+        WHERE r.pluviometro_id = x.p AND r.fecha = x.f`, [JSON.stringify(borrar)]);
+    if (poner.length) await client.query(
+      `INSERT INTO lluvia_registros (pluviometro_id, fecha, mm, napa, obs, adversidades)
+       SELECT x.p, x.f, x.mm, x.napa, x.obs, ARRAY(SELECT jsonb_array_elements_text(x.adv))
+         FROM jsonb_to_recordset($1::jsonb) AS x(p text, f date, mm numeric, napa numeric, obs text, adv jsonb)
+       ON CONFLICT (pluviometro_id, fecha) DO UPDATE SET mm=EXCLUDED.mm, napa=EXCLUDED.napa, obs=EXCLUDED.obs, adversidades=EXCLUDED.adversidades`,
+      [JSON.stringify(poner)]);
+    await client.query('COMMIT');
+    res.json({ ok: true, n: cambios.length });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    console.error('/api/lluvias/registros POST error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// Alta o edición (upsert por id) de un período fuera de servicio.
+app.put('/api/lluvias/fuera-servicio', async (req, res) => {
+  try {
+    const x = req.body || {};
+    const empresaId = x.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const ok = await lluvPuntosDe(pool, permiso, empresaId, [x.puntoId]);
+    if (!ok[x.puntoId]) return res.status(404).json({ error: 'Pluviómetro no encontrado' });
+    if (!lluvFecha(x.desde)) return res.status(400).json({ error: 'La fecha desde es obligatoria.' });
+    if (x.hasta && !lluvFecha(x.hasta)) return res.status(400).json({ error: 'Fecha hasta inválida.' });
+    if (x.hasta && x.hasta < x.desde) return res.status(400).json({ error: 'La fecha hasta no puede ser anterior a la fecha desde.' });
+    const id = x.id || ('fs_' + crypto.randomBytes(6).toString('hex'));
+    if (x.id) {
+      const ex = await pool.query('SELECT pluviometro_id FROM pluviometros_fuera_servicio WHERE id = $1', [x.id]);
+      if (ex.rows.length && ex.rows[0].pluviometro_id !== x.puntoId) return res.status(400).json({ error: 'El período es de otro pluviómetro.' });
+    }
+    await pool.query(
+      `INSERT INTO pluviometros_fuera_servicio (id, pluviometro_id, desde, hasta, motivo) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (id) DO UPDATE SET desde=EXCLUDED.desde, hasta=EXCLUDED.hasta, motivo=EXCLUDED.motivo`,
+      [id, x.puntoId, x.desde, x.hasta || null, String(x.motivo || '')]
+    );
+    res.json({ id, empresaId, puntoId: x.puntoId, desde: x.desde, hasta: x.hasta || null, motivo: String(x.motivo || '') });
+  } catch (err) {
+    console.error('/api/lluvias/fuera-servicio PUT error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+app.delete('/api/lluvias/fuera-servicio/:id', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoLluvias(req, res, empresaId, 'administrar');
+    if (!permiso) return;
+    const ex = await pool.query('SELECT pluviometro_id FROM pluviometros_fuera_servicio WHERE id = $1', [req.params.id]);
+    const ok = ex.rows.length ? await lluvPuntosDe(pool, permiso, empresaId, [ex.rows[0].pluviometro_id]) : {};
+    if (!ex.rows.length || !ok[ex.rows[0].pluviometro_id]) return res.status(404).json({ error: 'Período no encontrado' });
+    await pool.query('DELETE FROM pluviometros_fuera_servicio WHERE id = $1', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('/api/lluvias/fuera-servicio DELETE error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROGRAMA DE SIEMBRA Y FERTILIZACIÓN (programa_siembra_fertilizacion.html, migración 032)
+// Todo es por empresa. ver lee; cargar crea, edita y borra (el tablero del
+// cliente no distingue niveles para borrar). La programación de siembra y la
+// fertilización de un lote solo las ve y toca quien tiene habilitado su campo.
+// El tablero guarda por diferencias: cada guardado manda los registros que
+// cambiaron y los ids que se borraron, en una transacción (o todo o nada);
+// así dos usuarios editando lotes distintos no se pisan.
+// ─────────────────────────────────────────────────────────────────────────────
+const PSF_HERR = 'ProgramaSiembra';   // el cliente conserva el id de la versión vieja
+const PSF_COL = {   // colección del tablero → tabla, y qué columnas extra lleva
+  partidas:    { tabla: 'psf_partidas',       campania: false, lote: false },
+  fertProd:    { tabla: 'psf_fert_productos', campania: false, lote: false },
+  sembradoras: { tabla: 'psf_sembradoras',    campania: true,  lote: false },
+  rangos:      { tabla: 'psf_rangos',         campania: true,  lote: false },
+  siembra:     { tabla: 'psf_siembra',        campania: true,  lote: true },
+  fert:        { tabla: 'psf_fert',           campania: true,  lote: true }
+};
+
+async function permisoPsf(req, res, empresaId, nivel) {
+  const sesion = await obtenerSesion(req);
+  if (!sesion) { res.status(401).json({ error: 'No autenticado' }); return null; }
+  if (!empresaId) { res.status(400).json({ error: 'Falta empresaId' }); return null; }
+  const permiso = await permisoDeSesion(sesion, empresaId);
+  if (!permiso) { res.status(403).json({ error: 'Sin acceso a esta empresa' }); return null; }
+  if (!puedeEnHerramienta(permiso, PSF_HERR, 'ver')) { res.status(403).json({ error: 'Tu usuario no tiene acceso al Programa de Siembra y Fertilización' }); return null; }
+  if (!puedeEnHerramienta(permiso, PSF_HERR, nivel)) { res.status(403).json({ error: 'Tu usuario tiene permiso solo de consulta.' }); return null; }
+  return permiso;
+}
+// lote_id → campo_id de los lotes de la empresa
+async function psfLotes(db, empresaId) {
+  const r = await db.query('SELECT id, campo_id FROM lotes WHERE empresa_id = $1', [empresaId]);
+  const out = {};
+  for (const l of r.rows) out[l.id] = l.campo_id;
+  return out;
+}
+
+app.get('/api/psf', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoPsf(req, res, empresaId, 'ver');
+    if (!permiso) return;
+    const lotes = await psfLotes(pool, empresaId);
+    const out = {};
+    for (const k of Object.keys(PSF_COL)) {
+      const c = PSF_COL[k];
+      const r = await pool.query(`SELECT datos${c.lote ? ', lote_id' : ''} FROM ${c.tabla} WHERE empresa_id = $1 ORDER BY id`, [empresaId]);
+      out[k] = r.rows.filter(x => !c.lote || !x.lote_id || campoHabilitado(permiso, lotes[x.lote_id])).map(x => x.datos);
+    }
+    const cfg = await pool.query('SELECT datos FROM psf_config WHERE empresa_id = $1', [empresaId]);
+    out.cfg = cfg.rows.length ? cfg.rows[0].datos : null;
+    res.json(out);
+  } catch (err) {
+    console.error('/api/psf GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guardado en tanda. body: { empresaId, cambios: { <colección>: { upsert:[registro], borrar:[id] } }, cfg? }
+app.post('/api/psf/guardar', async (req, res) => {
+  const b = req.body || {};
+  const empresaId = b.empresaId;
+  const cambios = (b.cambios && typeof b.cambios === 'object') ? b.cambios : {};
+  let client = null;
+  try {
+    const permiso = await permisoPsf(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const cols = Object.keys(cambios);
+    for (const k of cols) if (!PSF_COL[k]) return res.status(400).json({ error: 'Colección desconocida: ' + k });
+    if (!cols.length && b.cfg === undefined) return res.status(400).json({ error: 'No hay cambios para guardar.' });
+    let total = 0;
+    for (const k of cols) {
+      const ch = cambios[k] || {};
+      if ((ch.upsert && !Array.isArray(ch.upsert)) || (ch.borrar && !Array.isArray(ch.borrar))) return res.status(400).json({ error: 'Formato de cambios inválido.' });
+      for (const x of ch.upsert || []) {
+        if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id) return res.status(400).json({ error: 'Hay un registro sin id.' });
+      }
+      total += (ch.upsert || []).length + (ch.borrar || []).length;
+    }
+    if (total > 20000) return res.status(400).json({ error: 'Demasiados registros en un solo guardado.' });
+    if (b.cfg !== undefined && (b.cfg === null || typeof b.cfg !== 'object' || Array.isArray(b.cfg))) return res.status(400).json({ error: 'Configuración inválida.' });
+
+    const lotes = await psfLotes(pool, empresaId);
+    const loteOk = id => !id || (Object.prototype.hasOwnProperty.call(lotes, id) && campoHabilitado(permiso, lotes[id]));
+
+    client = await pool.connect();
+    await client.query('BEGIN');
+    for (const k of cols) {
+      const c = PSF_COL[k], ch = cambios[k] || {};
+      const borrar = (ch.borrar || []).map(String);
+      if (borrar.length) {
+        if (c.lote) {
+          const ex = await client.query(`SELECT lote_id FROM ${c.tabla} WHERE empresa_id = $1 AND id = ANY($2)`, [empresaId, borrar]);
+          if (ex.rows.some(x => !loteOk(x.lote_id))) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'Tu usuario no tiene habilitado el campo de alguno de esos lotes.' }); }
+        }
+        await client.query(`DELETE FROM ${c.tabla} WHERE empresa_id = $1 AND id = ANY($2)`, [empresaId, borrar]);
+      }
+      for (const x of ch.upsert || []) {
+        const loteId = c.lote ? (x.loteId || null) : null;
+        if (c.lote) {
+          if (!loteOk(loteId)) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'El lote ' + (x.lote || loteId) + ' no es de esta empresa o tu usuario no tiene habilitado su campo.' }); }
+          const ex = await client.query(`SELECT lote_id FROM ${c.tabla} WHERE empresa_id = $1 AND id = $2`, [empresaId, x.id]);
+          if (ex.rows.length && !loteOk(ex.rows[0].lote_id)) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'Tu usuario no tiene habilitado el campo de ese lote.' }); }
+        }
+        const colsSql = ['id', 'empresa_id', 'datos'], vals = [x.id, empresaId, JSON.stringify(x)];
+        if (c.campania) { colsSql.push('campania'); vals.push(String(x.campania || '')); }
+        if (c.lote) { colsSql.push('lote_id'); vals.push(loteId); }
+        const ph = vals.map((_, i) => '$' + (i + 1)).join(',');
+        const upd = colsSql.slice(2).map(n => `${n}=EXCLUDED.${n}`).join(', ');
+        await client.query(`INSERT INTO ${c.tabla} (${colsSql.join(',')}) VALUES (${ph}) ON CONFLICT (id, empresa_id) DO UPDATE SET ${upd}`, vals);
+      }
+    }
+    if (b.cfg !== undefined) {
+      const cfg = Object.assign({}, b.cfg);
+      delete cfg.cerradas;   // preferencia visual: queda en el navegador de cada usuario
+      await client.query(
+        `INSERT INTO psf_config (empresa_id, datos) VALUES ($1, $2)
+         ON CONFLICT (empresa_id) DO UPDATE SET datos = EXCLUDED.datos`, [empresaId, JSON.stringify(cfg)]);
+    }
+    await client.query('COMMIT');
+    res.json({ ok: true });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    console.error('/api/psf/guardar POST error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
 app.listen(PORT, () => console.log(`PA API lista en puerto ${PORT}`));

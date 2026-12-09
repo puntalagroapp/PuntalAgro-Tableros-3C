@@ -78,11 +78,12 @@
     { id: 'tablero_evolucion',  nombre: 'Evolución de Variables' },
     { id: 'tablero_insumos_ot', nombre: 'Registro de Labores e Insumos' },
     { id: 'tablero_uso_suelo',  nombre: 'Plan de Uso del Suelo' },
-    { id: 'ProgramaSiembra',    nombre: 'Programa de Siembra' },
+    { id: 'ProgramaSiembra',    nombre: 'Programa de Siembra y Fertilización' },
     { id: 'tablero_hacienda',   nombre: 'Tablero de Relaciones Ganaderas' },
     { id: 'tablero_labores',    nombre: 'Precio de Labores y Fletes' },
     { id: 'Fitosanitarios',     nombre: 'Fitosanitarios' },
-    { id: 'registro_pastoreos', nombre: 'Registro de Pastoreos' }
+    { id: 'registro_pastoreos', nombre: 'Registro de Pastoreos' },
+    { id: 'lluvias_napa',       nombre: 'Registro de Lluvias y Napa' }
   ];
 
   // ── 3. ALMACENAMIENTO DUAL ───────────────────────────────────────────────
@@ -90,6 +91,7 @@
   // En producción → _cache en memoria (no toca localStorage de datos)
 
   var _cache = {}; // caché en memoria para el modo producción
+  var _lluv = { emp: null, puntos: [], registros: [], fs: [] }; // Registro de Lluvias y Napa (PA.cargarLluvias)
 
   function cacheGet(k, def) {
     if (usaApi()) {
@@ -135,6 +137,14 @@
     }
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) return;
+      // guardia-sesion.js: mostrar la página cuando /api/context confirma la sesión.
+      if (ruta.indexOf('/api/context') === 0 && xhr.status !== 401 && global.paSesionValidada) global.paSesionValidada();
+      // Sesión vencida (24 h o 2 h sin uso, ver server.js): al login, sin mostrar errores sueltos.
+      if (xhr.status === 401 && ruta.indexOf('/api/auth/') !== 0) {
+        try { localStorage.removeItem(LS_SESION); } catch (e) {}
+        if (!/login\.html/.test(global.location.pathname)) global.location.replace('login.html?vencida=1');
+        return;
+      }
       if (xhr.status >= 200 && xhr.status < 300) {
         var data = null;
         try { data = JSON.parse(xhr.responseText); } catch (e) {}
@@ -610,6 +620,7 @@
       var permiso = { campoIds: [], herramientas: [], nivel: 'administrar' };
 
       if (!usaApi()) {
+        if (global.paSesionValidada) global.paSesionValidada();   // modo demo: no hay servidor que confirmar
         CTX = { usuario: sesion, empresaActivaId: empId, empresasDisponibles: emps, permiso: permiso };
         lsSet(LS_EMPACTIVA, empId);
         if (callback) callback(null, CTX);
@@ -695,12 +706,27 @@
 
     esModoApi: function () { return usaApi(); },
 
+    // Registro de Lluvias y Napa: trae pluviómetros, registros y períodos fuera de
+    // servicio de la empresa (ya filtrados por los campos del usuario) a la caché
+    // que leen PA.demo.listar*Lluvia. callback(err).
+    cargarLluvias: function (empresaId, callback) {
+      _lluv = { emp: empresaId, puntos: [], registros: [], fs: [] };
+      if (!usaApi()) { if (callback) callback(null); return; }
+      apiXHR('GET', '/api/lluvias?empresaId=' + encodeURIComponent(empresaId), null, function (err, d) {
+        if (!err && d) _lluv = { emp: empresaId, puntos: d.puntos || [], registros: d.registros || [], fs: d.fueraServicio || [] };
+        if (callback) callback(err || null);
+      });
+    },
+
     // ── Chequeo de permisos (síncrono, solo controla la UI) ──────────────────
     can: function (accion, opts) {
       if (!CTX || !CTX.permiso) return true;
       var niveles = { ver: 1, cargar: 2, administrar: 3 };
       if ((niveles[CTX.permiso.nivel] || 0) < (niveles[accion] || 1)) return false;
       if (opts) {
+        // Techo del cliente: herramientas contratadas (null = sin techo).
+        var hc = CTX.permiso.herramientasCliente;
+        if (opts.herramienta && hc && hc.indexOf(opts.herramienta) === -1) return false;
         var hts = CTX.permiso.herramientas || [];
         // herramientas=[] significa "todas" solo con nivel 'administrar'; con
         // 'ver'/'cargar' significa que no tiene ninguna tildada.
@@ -962,11 +988,8 @@
       var us = cacheGet(K_USUARIOS, []);
       if (!ctx || !ctx.usuario) return us;
       if (ctx.usuario.rol === 'admin_general') return us;
-      if (ctx.usuario.rol === 'admin_cliente') {
-        var out = [], cid = ctx.usuario.clienteId;
-        for (var i = 0; i < us.length; i++) { if (us[i].clienteId === cid) out.push(us[i]); }
-        return out;
-      }
+      // Multicliente: el servidor ya manda solo las cuentas de los clientes que gestiona.
+      if (ctx.usuario.rol === 'admin_cliente') return us;
       return [];
     },
     guardarUsuario: function (u) {
@@ -1126,11 +1149,87 @@
       var es = cacheGet(K_EMPRESAS, []);
       if (!ctx || !ctx.usuario || ctx.usuario.rol === 'admin_general') return es;
       if (ctx.usuario.rol === 'admin_cliente') {
-        var out = [], cid = ctx.clienteId;
-        for (var i = 0; i < es.length; i++) { if (es[i].clienteId === cid) out.push(es[i]); }
+        var out = [], ca = ctx.usuario.clientesAdmin || [];
+        for (var i = 0; i < es.length; i++) { if (ca.indexOf(es[i].clienteId) >= 0) out.push(es[i]); }
         return out;
       }
       return [];
+    },
+
+    // ── REGISTRO DE LLUVIAS Y NAPA ───────────────────────────────────────────
+    // Lectura sincrónica de la caché que llena PA.cargarLluvias. Las escrituras
+    // van a /api/lluvias y recién con la respuesta actualizan la caché y llaman
+    // callback(err, dato) — el tablero avisa éxito/error con eso.
+    listarPuntosLluvia: function (empresaId) {
+      return _lluv.emp === empresaId ? JSON.parse(JSON.stringify(_lluv.puntos)) : [];
+    },
+    listarRegistrosLluvia: function (empresaId) {
+      return _lluv.emp === empresaId ? _lluv.registros : [];
+    },
+    listarFueraServicioLluvia: function (empresaId) {
+      return _lluv.emp === empresaId ? JSON.parse(JSON.stringify(_lluv.fs)) : [];
+    },
+    guardarPuntoLluvia: function (p, callback) {
+      var hecho = function (err, guardado) {
+        if (err) { if (callback) callback(err); return; }
+        var ok = false;
+        for (var i = 0; i < _lluv.puntos.length; i++) { if (_lluv.puntos[i].id === guardado.id) { _lluv.puntos[i] = guardado; ok = true; break; } }
+        if (!ok) _lluv.puntos.push(guardado);
+        if (callback) callback(null, guardado);
+      };
+      if (!usaApi()) { var q = JSON.parse(JSON.stringify(p)); if (!q.id) q.id = uid('plu'); hecho(null, q); return; }
+      apiXHR('PUT', '/api/lluvias/pluviometros', p, hecho);
+    },
+    borrarPuntoLluvia: function (empresaId, id, callback) {
+      var hecho = function (err) {
+        if (err) { if (callback) callback(err); return; }
+        _lluv.puntos = _lluv.puntos.filter(function (x) { return x.id !== id; });
+        _lluv.registros = _lluv.registros.filter(function (x) { return x.puntoId !== id; });
+        _lluv.fs = _lluv.fs.filter(function (x) { return x.puntoId !== id; });
+        if (callback) callback(null);
+      };
+      if (!usaApi()) { hecho(null); return; }
+      apiXHR('DELETE', '/api/lluvias/pluviometros/' + encodeURIComponent(id) + '?empresaId=' + encodeURIComponent(empresaId), null, hecho);
+    },
+    // cambios = [{puntoId, fecha, mm, napa, obs, adversidades} | {puntoId, fecha, borrar:true}],
+    // en una sola transacción del lado del servidor.
+    guardarRegistrosLluvia: function (empresaId, cambios, callback) {
+      var hecho = function (err) {
+        if (err) { if (callback) callback(err); return; }
+        var idx = {}, i;
+        for (i = 0; i < _lluv.registros.length; i++) idx[_lluv.registros[i].puntoId + '|' + _lluv.registros[i].fecha] = i;
+        var borrar = {};
+        for (i = 0; i < cambios.length; i++) {
+          var c = cambios[i], k = c.puntoId + '|' + c.fecha;
+          if (c.borrar) { borrar[k] = true; continue; }
+          delete borrar[k];
+          var r = { puntoId: c.puntoId, fecha: c.fecha, mm: c.mm, napa: c.napa, obs: c.obs || '', adversidades: c.adversidades || [] };
+          if (idx.hasOwnProperty(k)) _lluv.registros[idx[k]] = r; else { idx[k] = _lluv.registros.length; _lluv.registros.push(r); }
+        }
+        _lluv.registros = _lluv.registros.filter(function (x) { return !borrar[x.puntoId + '|' + x.fecha]; });
+        if (callback) callback(null);
+      };
+      if (!usaApi()) { hecho(null); return; }
+      apiXHR('POST', '/api/lluvias/registros', { empresaId: empresaId, cambios: cambios }, hecho);
+    },
+    guardarFueraServicioLluvia: function (x, callback) {
+      var hecho = function (err, guardado) {
+        if (err) { if (callback) callback(err); return; }
+        _lluv.fs = _lluv.fs.filter(function (y) { return y.id !== guardado.id; });
+        _lluv.fs.push(guardado);
+        if (callback) callback(null, guardado);
+      };
+      if (!usaApi()) { var q = JSON.parse(JSON.stringify(x)); if (!q.id) q.id = uid('fs'); hecho(null, q); return; }
+      apiXHR('PUT', '/api/lluvias/fuera-servicio', x, hecho);
+    },
+    borrarFueraServicioLluvia: function (empresaId, id, callback) {
+      var hecho = function (err) {
+        if (err) { if (callback) callback(err); return; }
+        _lluv.fs = _lluv.fs.filter(function (y) { return y.id !== id; });
+        if (callback) callback(null);
+      };
+      if (!usaApi()) { hecho(null); return; }
+      apiXHR('DELETE', '/api/lluvias/fuera-servicio/' + encodeURIComponent(id) + '?empresaId=' + encodeURIComponent(empresaId), null, hecho);
     },
 
     // ── HERRAMIENTAS PROPIAS ──────────────────────────────────────────────────

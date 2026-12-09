@@ -4,16 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Herramientas · Puntal Agro</title>
-<script>
-// Chequeo de sesión antes de pintar nada: si no hay token, redirige al login
-// de una sin llegar a mostrar el contenido de esta página.
-(function () {
-  try {
-    var s = JSON.parse(localStorage.getItem('pa_sesion_activa') || 'null');
-    if (!s || !s.token) { location.replace('login.html'); }
-  } catch (e) { location.replace('login.html'); }
-})();
-</script>
+<script src="js/guardia-sesion.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link href="css/mensajes.css" rel="stylesheet">
 <style>
@@ -74,7 +65,7 @@ main{flex:1}
 #view-pun{--c:var(--ochre);--ct:var(--ochre-t)}
 #view-pun-grupo{--c:var(--ochre);--ct:var(--ochre-t)}
 #view-adm{--c:var(--terra);--ct:var(--terra-t)}
-#grid-dec-externos{--c:#6E766A;--ct:#EDF0EA}
+#grid-dec-externos,.tool-ext{--c:#6E766A;--ct:#EDF0EA}
 
 .crumb{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:12.5px;color:var(--soft)}
 .volver{background:none;border:none;padding:0;font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -85,6 +76,10 @@ main{flex:1}
 .subsec{display:flex;align-items:center;gap:12px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted);margin:34px 0 14px}
 .subsec::after{content:"";flex:1;height:1px;background:var(--border)}
 .subsec.first{margin-top:26px}
+.aviso-emp{margin:22px auto 0}
+.aviso-emp .caja{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px;border-radius:var(--radius);background:var(--ochre-t);border:1px solid #EAD9B8;color:var(--text);font-size:13.5px;line-height:1.5}
+.aviso-emp .caja strong{color:var(--ochre)}
+.aviso-emp .caja a{font-weight:600;color:var(--olive);white-space:nowrap}
 .empty{font-size:13px;color:var(--muted);padding:14px 16px;font-style:italic;background:var(--card);border:1px dashed var(--border);border-radius:var(--radius)}
 
 /* ---------- baldosas (portada y herramientas) ---------- */
@@ -200,6 +195,9 @@ table, .num, .cnt, input[type=number]{font-variant-numeric:tabular-nums}
 
 <main>
 
+  <!-- Aviso cuando la cuenta no tiene ninguna empresa disponible (ver aplicarCtx) -->
+  <div class="wrap aviso-emp" id="aviso-sin-empresa" style="display:none"><div class="caja" id="aviso-sin-empresa-txt"></div></div>
+
   <!-- ============ PORTADA ============ -->
   <div class="view on sec" id="view-home">
     <div class="wrap">
@@ -310,8 +308,24 @@ table, .num, .cnt, input[type=number]{font-variant-numeric:tabular-nums}
           <span class="t-desc">Rotaciones, cultivos y superficies por lote y campaña.</span>
         </a>
 
-        <!-- Fuera del menú hasta que se migren: Programa de Siembra y
-             Fertilización (programa_siembra_fertilizacion.html) y Requerimiento
+        <!-- Auravant: recurso externo (gris). SIN data-tool: visible para todos. -->
+        <a class="tool tool-ext" href="https://www.auravant.com/" target="_blank" rel="noopener" title="Plataforma GIS de Auravant: mapas de lotes, ambientes, puntos de muestreo e imágenes satelitales.">
+          <span class="t-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
+          <svg class="t-go" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          <span class="t-cat">Externo · GIS</span>
+          <span class="t-name">Auravant</span>
+          <span class="t-desc">Mapas, ambientes, puntos de muestreo e imágenes satelitales.</span>
+        </a>
+
+        <a class="tool" data-tool="ProgramaSiembra" href="programa_siembra_fertilizacion.html" title="Programación de siembra y fertilización en una sola herramienta: densidad por lote y por ambiente a partir del valor cultural de la partida, rangos de fecha, balance de sembradoras y necesidad total de insumos.">
+          <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9 5 5 5c0 4 3 7 7 7z"/><path d="M12 10c0-3 2-6 6-6 0 3-2 6-6 6z"/></svg></span>
+          <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span class="t-cat">Planificación</span>
+          <span class="t-name">Programa de Siembra y Fertilización</span>
+          <span class="t-desc">Densidades, fechas, sembradoras y necesidad de insumos.</span>
+        </a>
+
+        <!-- Fuera del menú hasta que se migre: Requerimiento
              de Fitosanitarios. Existencia y Producción Ganadera tampoco va:
              el cliente no quiere ni el cartel de "Próximamente". -->
 
@@ -329,6 +343,14 @@ table, .num, .cnt, input[type=number]{font-variant-numeric:tabular-nums}
           <span class="t-cat">Ganadería</span>
           <span class="t-name">Registro de Pastoreos</span>
           <span class="t-desc">Pastoreos por potrero, suplementación y materia seca cosechada.</span>
+        </a>
+
+        <a class="tool" data-tool="lluvias_napa" href="lluvias_napa.html" title="Registro diario por pluviómetro de lluvia, profundidad de napa freática y adversidades (helada, granizo, viento). Acumulados por ventana y campaña, y comparación con el histórico de la zona.">
+          <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 7.5a3.75 3.75 0 0 1 .5 7.47"/><path d="M8 18l-1 2M12 17l-1 3M16 18l-1 2"/></svg></span>
+          <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span class="t-cat">Clima</span>
+          <span class="t-name">Registro de Lluvias y Napa</span>
+          <span class="t-desc">Lluvia, napa y adversidades por pluviómetro, contra el histórico.</span>
         </a>
 
         <a class="tool" data-tool="maestros" href="maestros.html" title="Catálogos base que consumen los demás módulos: proveedores y clientes, choferes, depósitos y acopios, labores, cultivos, especies y unidades.">
@@ -426,6 +448,14 @@ table, .num, .cnt, input[type=number]{font-variant-numeric:tabular-nums}
           <span class="t-cat">Configuración</span>
           <span class="t-name">Herramientas de consulta</span>
           <span class="t-desc">Archivos y links del equipo Puntal para consultoría.</span>
+        </a>
+
+        <a class="tool" id="card-mantenimiento" style="display:none" href="mantenimiento.html" title="Programa un mantenimiento: avisa a los usuarios con un banner, les cierra la sesión a la hora indicada y bloquea el ingreso hasta que termina.">
+          <span class="t-ico"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span>
+          <svg class="t-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span class="t-cat">Configuración</span>
+          <span class="t-name">Mantenimiento programado</span>
+          <span class="t-desc">Aviso a los usuarios y cierre de sesiones para actualizar.</span>
         </a>
 
         <a class="tool" id="card-carga-excel" style="display:none" href="cargar_datos.html" title="Carga los datos reales de una empresa desde sus Excel: Plan de Uso del Suelo (lotes y actividades por campaña) y Registro de Labores e Insumos (insumos, depósitos, stock, movimientos y órdenes de trabajo). Reemplaza lo que esa empresa tenga cargado.">
@@ -641,6 +671,10 @@ function abrirArchivoInterno(id) {
 
 function puedeVer(herramientaId, permiso) {
   if (!permiso) return true;
+  // Techo del cliente: solo las herramientas que el cliente de esta empresa
+  // tiene contratadas con Puntal (null = sin techo, admin_general).
+  var hc = permiso.herramientasCliente;
+  if (hc && hc.indexOf(herramientaId) === -1) return false;
   // nivel='administrar' siempre ve todas las herramientas de esta empresa
   // (admin_general/admin_cliente, o un 'usuario' con nivel='administrar' acá) —
   // ahí herramientas=[] significa "todas". Para 'ver'/'cargar', herramientas=[]
@@ -712,6 +746,26 @@ function aplicarCtx(ctx) {
   var nivel = !ctx.empresaActivaId ? 'sin empresa' : (ctx.permiso && ctx.permiso.nivel ? ctx.permiso.nivel : 'usuario');
   document.getElementById('huser').innerHTML = '<strong>' + ctx.usuario.nombre + '</strong> · ' + nivel;
 
+  // Sin ninguna empresa disponible, las secciones quedan vacías: se explica por
+  // qué y qué hacer, según quién es (admin general, admin de cliente o usuario).
+  var aviso = document.getElementById('aviso-sin-empresa');
+  if (aviso) {
+    var sinEmp = !ctx.empresasDisponibles.length, txt = '';
+    if (sinEmp) {
+      var rol = ctx.usuario.rol, nCli = (ctx.usuario.clientesAdmin || []).length;
+      if (rol === 'admin_general') {
+        txt = '<span><strong>Todavía no hay empresas cargadas.</strong> Creá la primera para empezar a usar las herramientas.</span><a href="administracion.html">Ir a Estructura de Clientes →</a>';
+      } else if (rol === 'admin_cliente') {
+        txt = '<span><strong>' + (nCli > 1 ? 'Los clientes que administrás todavía no tienen empresas.' : 'Tu cliente todavía no tiene empresas.') +
+              '</strong> Creá una para empezar a usar las herramientas.</span><a href="administracion.html">Ir a Estructura de Clientes →</a>';
+      } else {
+        txt = '<span><strong>Todavía no tenés acceso a ninguna empresa.</strong> Pedile al administrador de tu cliente que te asigne permisos.</span>';
+      }
+    }
+    document.getElementById('aviso-sin-empresa-txt').innerHTML = txt;
+    aviso.style.display = sinEmp ? '' : 'none';
+  }
+
   var sel = document.getElementById('hemp');
   sel.innerHTML = '';
   sel.style.display = ctx.empresasDisponibles.length ? '' : 'none';
@@ -741,6 +795,8 @@ function aplicarCtx(ctx) {
   if (cardHerrExt) cardHerrExt.style.display = esHerrExt ? '' : 'none';
   var cardHerrInt = document.getElementById('card-herramientas-internas');
   if (cardHerrInt) cardHerrInt.style.display = esHerrExt ? '' : 'none';
+  var cardMant = document.getElementById('card-mantenimiento');
+  if (cardMant) cardMant.style.display = esHerrExt ? '' : 'none';
   var cardCargaExcel = document.getElementById('card-carga-excel');
   if (cardCargaExcel) cardCargaExcel.style.display = esAdminEstructura ? '' : 'none';
 

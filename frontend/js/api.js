@@ -32,6 +32,11 @@
     } catch (e) { return null; }
   }
 
+  function sesionVencida() {
+    try { localStorage.removeItem(LS_SESION); } catch (e) {}
+    if (!/login\.html/.test(global.location.pathname)) global.location.replace('login.html?vencida=1');
+  }
+
   function xhr(method, path, data, cb) {
     var req = new XMLHttpRequest();
     req.open(method, path, true);
@@ -41,6 +46,11 @@
 
     req.onreadystatechange = function () {
       if (req.readyState !== 4) return;
+      // guardia-sesion.js: la página se muestra recién cuando /api/context
+      // confirma la sesión (con 401 queda oculta: la página redirige al login).
+      if (path.indexOf('/api/context') === 0 && req.status !== 401 && global.paSesionValidada) global.paSesionValidada();
+      // Sesión vencida (24 h o 2 h sin uso, ver server.js): al login, sin mostrar errores sueltos.
+      if (req.status === 401 && path.indexOf('/api/auth/') !== 0) { sesionVencida(); return; }
       var json = null;
       try { json = JSON.parse(req.responseText); } catch (e) {}
       if (req.status >= 200 && req.status < 300) {

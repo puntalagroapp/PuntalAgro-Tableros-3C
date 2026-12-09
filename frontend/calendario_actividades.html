@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<script src="js/guardia-sesion.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Calendario de Actividades · Puntal Agro</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -1607,7 +1608,10 @@ function arrancar(){
 if (typeof PA !== 'undefined' && PA.init){
   PA.init({ modo:'backend' }, function(){
     if (PA.haySesion && !PA.haySesion()){ location.href = 'login.html'; return; }
-    PA.loadContext(null, function(err, ctx){ if (!err && ctx) CTX = ctx; arrancar(); });
+    PA.loadContext(null, function(err, ctx){
+      if (err && err.status === 401){ localStorage.removeItem('pa_sesion_activa'); location.href = 'login.html'; return; }   // sesión vencida
+      if (!err && ctx) CTX = ctx; arrancar();
+    });
   });
 } else {
   arrancar();
