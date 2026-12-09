@@ -2320,5 +2320,46 @@ INSERT INTO sesiones (token, usuario_id, expira_en) VALUES
     ('token-demo', 'u_admin', NOW() + INTERVAL '10 years');
 
 -- ─────────────────────────────────────────────────────────────────────────────
+-- MIGRACIONES (migración 031): una base nueva ya tiene todo lo de database/migrations.
+-- Al crear una migración nueva, agregarla también a esta lista.
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE migrations (
+    id          SERIAL PRIMARY KEY,
+    migration   TEXT NOT NULL UNIQUE,                -- nombre del archivo, sin .sql
+    batch       INTEGER NOT NULL,                    -- tanda en que se corrió
+    aplicada_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO migrations (migration, batch) VALUES
+    ('001_tc_mensual_y_facturacion_ot', 1),
+    ('002_quita_lotes_desperdicios', 1),
+    ('003_herramientas_internas', 1),
+    ('004_usuario_interno', 1),
+    ('005_grupos_herramientas', 1),
+    ('006_descripcion_grupos_herramientas', 1),
+    ('007_tablero_financiero', 1),
+    ('008_calendario_actividades', 1),
+    ('009_cargas_excel', 1),
+    ('010_maestros_como_permiso', 1),
+    ('011_ot_trabajos', 1),
+    ('012_tarifas_referencia_labor', 1),
+    ('013_ot_ultimo_registro', 1),
+    ('014_tanda_e_impresa', 1),
+    ('015_ot_rapida', 1),
+    ('016_unificar_campanias_duplicadas', 1),
+    ('017_stock_precios_y_cierres', 1),
+    ('018_ot_num_decimal', 1),
+    ('019_lotes_geo', 1),
+    ('022_normalizar_ot_destinos_depositos', 1),
+    ('023_categorias_insumo_por_codigo', 1),
+    ('024_usuarios_multicliente', 1),
+    ('025_cliente_herramientas', 1),
+    ('026_lluvias_napa', 1),
+    ('027_precios_costo_y_facturacion', 1),
+    ('028_sesion_inactividad', 1),
+    ('029_padron_fitosanitarios', 1),
+    ('030_mantenimiento', 1),
+    ('031_tabla_migrations', 1);
+
+-- ─────────────────────────────────────────────────────────────────────────────
 -- FIN DEL SCRIPT
 -- =============================================================================
