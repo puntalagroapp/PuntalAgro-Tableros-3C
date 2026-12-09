@@ -82,6 +82,7 @@
     { id: 'tablero_hacienda',   nombre: 'Tablero de Relaciones Ganaderas' },
     { id: 'tablero_labores',    nombre: 'Precio de Labores y Fletes' },
     { id: 'Fitosanitarios',     nombre: 'Fitosanitarios' },
+    { id: 'registro_pastoreos', nombre: 'Registro de Pastoreos' },
     { id: 'lluvias_napa',       nombre: 'Registro de Lluvias y Napa' }
   ];
 

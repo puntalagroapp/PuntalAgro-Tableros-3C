@@ -223,7 +223,13 @@ const UNIQUE_ERROR_MESSAGES = {
   'uq_formulaciones_descripcion':      'Ya existe una formulación con esa descripción',
   'uq_principios_activos_nombre':      'Ya existe un principio activo con ese nombre',
   'uq_socios_nombre_empresa':          'Ya existe un socio con ese nombre en esta empresa',
+  'uq_categorias_hacienda_nombre':     'Ya existe una categoría de hacienda con ese nombre',
+  'uq_negocios_ganaderos_nombre':     'Ya existe una unidad de negocio con ese nombre',
+  'uq_rodeos_nombre':                 'Ya existe un rodeo con ese nombre',
+  'uq_raciones_nombre':               'Ya existe una ración con ese nombre',
 };
+// datos del insumo + % de materia seca (columna propia, la carga Registro de Pastoreos)
+const SQL_INSUMO_DATOS = `CASE WHEN pct_ms IS NULL THEN datos ELSE datos || jsonb_build_object('pctMS', pct_ms) END AS datos`;
 function uniqueViolation(err) {
   if (err.code !== '23505') return null;
   return UNIQUE_ERROR_MESSAGES[err.constraint] || 'Ya existe un registro con esos datos';
@@ -715,7 +721,7 @@ app.get('/api/maestros-empresa/:empresaId', async (req, res) => {
       pool.query('SELECT datos FROM terceros        WHERE empresa_id = $1', [empresaId]),
       pool.query('SELECT datos FROM choferes        WHERE empresa_id = $1', [empresaId]),
       pool.query(`SELECT ${SQL_DEPOSITO_DATOS} AS datos FROM depositos WHERE empresa_id = $1`, [empresaId]),
-      pool.query('SELECT datos FROM insumos         WHERE empresa_id = $1', [empresaId]),
+      pool.query(`SELECT ${SQL_INSUMO_DATOS} FROM insumos WHERE empresa_id = $1`, [empresaId]),
       pool.query('SELECT datos FROM tipos_actividad WHERE empresa_id = $1', [empresaId]),
       pool.query('SELECT datos FROM ambientes       WHERE empresa_id = $1', [empresaId]),
       pool.query(
@@ -1155,7 +1161,7 @@ app.get('/api/maestros/:coleccion', async (req, res) => {
         rows = r.rows.map(r => r.datos);
       } else {
         const r = await pool.query(
-          `SELECT datos FROM ${cfg.tabla} WHERE empresa_id = $1`,
+          `SELECT ${cfg.tabla === 'insumos' ? SQL_INSUMO_DATOS : 'datos'} FROM ${cfg.tabla} WHERE empresa_id = $1`,
           [empresaId]
         );
         rows = r.rows.map(r => r.datos);
@@ -1254,6 +1260,7 @@ app.post('/api/maestros/:coleccion', async (req, res) => {
       } else {
         // Validación de duplicados para insumos: empresa + nombre (case-insensitive) + tipo
         if (cfg.tabla === 'insumos') {
+          delete obj.pctMS; // vive en la columna insumos.pct_ms
           const dup = await pool.query(
             `SELECT id FROM insumos
               WHERE empresa_id = $1
@@ -1349,6 +1356,7 @@ app.put('/api/maestros/:coleccion/:id', async (req, res) => {
       } else {
         // Validación de duplicados para insumos en actualización
         if (cfg.tabla === 'insumos') {
+          delete obj.pctMS; // vive en la columna insumos.pct_ms
           const dup = await pool.query(
             `SELECT id FROM insumos
               WHERE empresa_id = $1
@@ -2586,6 +2594,218 @@ function normalizarNombreCampania(s) {
   return m ? m[1].slice(-2) + '/' + m[2].slice(-2) : t;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Carga del Plan de Uso: lotes que dejan de existir.
+// La carga borra y recrea todos los lotes de la empresa. Un lote del Excel con
+// el mismo campo y nombre que uno existente CONSERVA SU ID, así sus OT y
+// pastoreos siguen enganchados. Los lotes existentes que no siguen (renombrados
+// o que no están en el plan nuevo) y tienen OT o pastoreos se muestran en la
+// Revisión y quien carga decide, caso por caso, qué hacer (decisión del
+// cliente, 2026-11-12). Sin decisión para todos, la carga no se hace.
+// ─────────────────────────────────────────────────────────────────────────────
+function _nomLote(s) { return String(s || '').trim().toLowerCase(); }
+function _dedupNombresLotes(lotes) {
+  const vistos = {};
+  for (const l of lotes) {
+    const k = _nomLote(l.nombre);
+    if (!k) continue;
+    vistos[k] = (vistos[k] || 0) + 1;
+    if (vistos[k] > 1) l.nombre = String(l.nombre || '').trim() + ' (' + vistos[k] + ')';
+  }
+}
+async function _resolverLotesPlan(db, empresaId, campos, lotes) {
+  const exC = await db.query('SELECT id, lower(trim(nombre)) AS nom FROM campos WHERE empresa_id=$1', [empresaId]);
+  const campoPorNom = {};
+  for (const r of exC.rows) campoPorNom[r.nom] = r.id;
+  const campoIdMap = {};
+  for (const c of campos) campoIdMap[c.id] = campoPorNom[_nomLote(c.nombre || c.id)] || c.id;
+  const exL = await db.query(
+    `SELECT l.id, l.campo_id, l.nombre, c.nombre AS campo
+       FROM lotes l LEFT JOIN campos c ON c.id = l.campo_id WHERE l.empresa_id = $1`, [empresaId]);
+  const porId = {}, porNom = {};
+  for (const r of exL.rows) { porId[r.id] = r; porNom[(r.campo_id || '') + '|' + _nomLote(r.nombre)] = r; }
+  const loteIdMap = {}, quedan = new Set();
+  for (const l of lotes) if (porId[l.id]) quedan.add(l.id);
+  for (const l of lotes) {
+    if (porId[l.id]) continue;
+    const campoReal = (l.campoId && campoIdMap[l.campoId]) || l.campoId || '';
+    const ex = porNom[campoReal + '|' + _nomLote(l.nombre)];
+    if (ex && !quedan.has(ex.id)) { loteIdMap[l.id] = ex.id; quedan.add(ex.id); }
+  }
+  return { campoIdMap, loteIdMap, salen: exL.rows.filter(r => !quedan.has(r.id)) };
+}
+function _fechaAr(d) {
+  if (!d) return '';
+  const s = d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10);
+  return s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
+}
+// conRegistro: la misma carga trae Labores e Insumos, que reemplaza todas las
+// OT; ahí las OT no se preguntan.
+async function _casosPlan(db, empresaId, salen, conRegistro) {
+  const ids = salen.map(r => r.id);
+  const casos = [], info = [];
+  if (!ids.length) return { casos, info };
+  const nomLote = {};
+  for (const r of salen) nomLote[r.id] = (r.campo ? r.campo + ' · ' : '') + r.nombre;
+
+  if (!conRegistro) {
+    const cierre = (await db.query('SELECT max(fecha) AS f FROM cierres_stock WHERE empresa_id=$1', [empresaId])).rows[0].f;
+    const ds = await db.query(
+      `SELECT d.trabajo_id, d.id, d.lote_id, d.estado_lote, d.fecha_aplic_real, o.id AS ot_id, o.num, lb.nombre AS labor,
+              (SELECT count(*)::int FROM ot_destinos d2 JOIN ot_trabajos t2 ON t2.id = d2.trabajo_id AND t2.empresa_id = d2.empresa_id
+                WHERE t2.ot_id = o.id AND t2.empresa_id = o.empresa_id AND (d2.lote_id IS NULL OR NOT (d2.lote_id = ANY($2::text[])))) AS otros,
+              EXISTS (SELECT 1 FROM comprobantes c JOIN ot_trabajos t3 ON t3.id = c.ref_ot_trabajo AND t3.empresa_id = c.empresa_id
+                       WHERE t3.ot_id = o.id AND c.empresa_id = o.empresa_id) AS ot_con_consumos,
+              (SELECT count(*)::int FROM movimientos m WHERE m.empresa_id = d.empresa_id AND m.ref_destino_id = d.id) AS n_cons,
+              (SELECT max(c.fecha) FROM movimientos m JOIN comprobantes c ON c.id = m.comprobante_id AND c.empresa_id = m.empresa_id
+                WHERE m.empresa_id = d.empresa_id AND m.ref_destino_id = d.id) AS f_cons
+         FROM ot_destinos d
+         JOIN ot_trabajos t ON t.id = d.trabajo_id AND t.empresa_id = d.empresa_id
+         JOIN ordenes_trabajo o ON o.id = t.ot_id AND o.empresa_id = t.empresa_id
+         LEFT JOIN labores lb ON lb.id = t.labor_id
+        WHERE d.empresa_id = $1 AND d.lote_id = ANY($2::text[])
+        ORDER BY o.num, t.orden, d.orden`, [empresaId, ids]);
+    for (const d of ds.rows) {
+      const base = { id: 'otd:' + d.trabajo_id + ':' + d.id, loteId: d.lote_id, lote: nomLote[d.lote_id],
+                     otId: d.ot_id, trabajoId: d.trabajo_id, destinoId: d.id };
+      const desc = 'OT ' + Number(d.num) + (d.labor ? ' · ' + d.labor : '');
+      if (d.estado_lote === 'Aplicado' && d.n_cons > 0) {
+        const bloqueado = cierre && d.f_cons && new Date(d.f_cons) <= new Date(cierre);
+        casos.push(Object.assign(base, {
+          tipo: 'ot_aplicado', detalle: desc + ' · aplicada' + (d.fecha_aplic_real ? ' el ' + _fechaAr(d.fecha_aplic_real) : '') + ' · ' + d.n_cons + ' consumo(s) de stock',
+          opciones: [
+            { v: 'borrar_con_consumos', t: 'Borrar el lote y sus consumos (el stock vuelve atrás)',
+              disabled: !!bloqueado, motivo: bloqueado ? 'tiene consumos anteriores al cierre de stock del ' + _fechaAr(cierre) : '' },
+            { v: 'borrar_sin_consumos', t: 'Borrar el lote y dejar los consumos (el stock no cambia; el consumo queda sin OT)' },
+          ] }));
+      } else {
+        const sinOtros = d.otros === 0;
+        const opciones = [{ v: 'sacar', t: sinOtros ? 'Borrar la OT (no le quedan otros lotes)' : 'Sacar solo este lote de la OT' }];
+        if (!sinOtros) opciones.push({ v: 'borrar_ot', t: 'Borrar la OT entera', disabled: d.ot_con_consumos,
+          motivo: d.ot_con_consumos ? 'la OT tiene aplicaciones con consumos de stock' : '' });
+        casos.push(Object.assign(base, {
+          tipo: 'ot_pendiente',
+          detalle: desc + (d.estado_lote === 'Aplicado' ? ' · aplicada, sin consumos registrados' : ' · pendiente'),
+          opciones }));
+      }
+    }
+  }
+
+  const ps = await db.query(
+    `SELECT p.id, p.num, p.lote_id, p.lote_ids, cp.nombre AS campania,
+            (SELECT min(m.fecha) FROM pastoreo_movimientos m WHERE m.pastoreo_id = p.id AND m.empresa_id = p.empresa_id) AS inicio
+       FROM pastoreos p LEFT JOIN campanias cp ON cp.id = p.campania_id
+      WHERE p.empresa_id = $1 AND (p.lote_id = ANY($2::text[]) OR p.lote_ids && $2::text[])
+      ORDER BY p.lote_id, p.num`, [empresaId, ids]);
+  const saleSet = new Set(ids);
+  for (const p of ps.rows) {
+    const todos = (p.lote_ids && p.lote_ids.length) ? p.lote_ids : [p.lote_id];
+    const quedan = todos.filter(x => !saleSet.has(x));
+    const afectados = todos.filter(x => saleSet.has(x));
+    const detalle = 'Pastoreo ' + (p.num != null ? 'N.º ' + p.num : '') + (p.campania ? ' · campaña ' + p.campania : '') +
+      (p.inicio ? ' · desde el ' + _fechaAr(p.inicio) : '') + (todos.length > 1 ? ' · grupo de ' + todos.length + ' lotes' : '');
+    const opciones = quedan.length
+      ? [{ v: 'sacar', t: 'Sacar ' + (afectados.length > 1 ? 'estos lotes' : 'este lote') + ' del grupo' }, { v: 'borrar', t: 'Borrar el pastoreo entero' }]
+      : [{ v: 'borrar', t: 'Borrar el pastoreo' }];
+    casos.push({ id: 'past:' + p.id, tipo: quedan.length ? 'past_grupo' : 'past_solo', pastoreoId: p.id,
+      loteId: afectados[0], lote: afectados.map(x => nomLote[x]).join(', '), detalle, opciones, quedan });
+  }
+
+  const sup = await db.query('SELECT count(*)::int AS n FROM pastoreo_superficie WHERE empresa_id=$1 AND lote_id = ANY($2::text[])', [empresaId, ids]);
+  const rec = await db.query('SELECT count(*)::int AS n FROM pastoreo_recurso WHERE empresa_id=$1 AND lote_id = ANY($2::text[])', [empresaId, ids]);
+  if (sup.rows[0].n) info.push('Se borran ' + sup.rows[0].n + ' corrección(es) de superficie ganadera de lotes que no siguen.');
+  if (rec.rows[0].n) info.push('Se borran ' + rec.rows[0].n + ' corrección(es) de recurso forrajero de lotes que no siguen.');
+  return { casos, info };
+}
+function _decisionesFaltantes(casos, decisiones) {
+  return casos.filter(c => {
+    const op = c.opciones.find(o => o.v === (decisiones || {})[c.id]);
+    return !op || op.disabled;
+  });
+}
+async function _aplicarDecisionesPlan(db, empresaId, casos, decisiones, salenIds) {
+  const dec = c => decisiones[c.id];
+  const otsBorrar = new Set(casos.filter(c => c.tipo.indexOf('ot_') === 0 && dec(c) === 'borrar_ot').map(c => c.otId));
+  for (const otId of otsBorrar) {
+    await db.query('DELETE FROM ordenes_trabajo WHERE id=$1 AND empresa_id=$2', [otId, empresaId]);
+  }
+  const trabajos = new Set(), ots = new Set();
+  for (const c of casos) {
+    if (c.tipo.indexOf('ot_') !== 0 || otsBorrar.has(c.otId)) continue;
+    if (dec(c) === 'borrar_con_consumos') {
+      const m = await db.query('DELETE FROM movimientos WHERE empresa_id=$1 AND ref_destino_id=$2 RETURNING comprobante_id', [empresaId, c.destinoId]);
+      const comps = Array.from(new Set(m.rows.map(r => r.comprobante_id)));
+      if (comps.length) {
+        await db.query(
+          `DELETE FROM comprobantes c WHERE c.empresa_id=$1 AND c.id = ANY($2::text[])
+              AND NOT EXISTS (SELECT 1 FROM movimientos m WHERE m.comprobante_id = c.id AND m.empresa_id = c.empresa_id)`,
+          [empresaId, comps]);
+      }
+    } else if (dec(c) === 'borrar_sin_consumos') {
+      await db.query('UPDATE movimientos SET ref_destino_id = NULL WHERE empresa_id=$1 AND ref_destino_id=$2', [empresaId, c.destinoId]);
+    }
+    await db.query('DELETE FROM ot_destinos WHERE trabajo_id=$1 AND empresa_id=$2 AND id=$3', [c.trabajoId, empresaId, c.destinoId]);
+    trabajos.add(c.trabajoId); ots.add(c.otId);
+  }
+  // Labores que quedaron sin lotes: se borran (sus consumos, si quedaron, pasan a "sin OT").
+  for (const trId of trabajos) {
+    const n = await db.query('SELECT 1 FROM ot_destinos WHERE trabajo_id=$1 AND empresa_id=$2 LIMIT 1', [trId, empresaId]);
+    if (n.rows.length) continue;
+    await db.query('UPDATE comprobantes SET ref_ot_trabajo = NULL, ref_ot_num = NULL WHERE empresa_id=$1 AND ref_ot_trabajo=$2', [empresaId, trId]);
+    await db.query('DELETE FROM ot_trabajos WHERE id=$1 AND empresa_id=$2', [trId, empresaId]);
+  }
+  // OT sin labores: se borran; las demás recalculan el estado (misma regla que el tablero).
+  for (const otId of ots) {
+    const r = await db.query(
+      `SELECT count(DISTINCT t.id)::int AS ntr, count(d.id)::int AS nd,
+              count(d.id) FILTER (WHERE d.estado_lote = 'Aplicado')::int AS apl
+         FROM ot_trabajos t LEFT JOIN ot_destinos d ON d.trabajo_id = t.id AND d.empresa_id = t.empresa_id
+        WHERE t.ot_id=$1 AND t.empresa_id=$2`, [otId, empresaId]);
+    const x = r.rows[0];
+    if (!x.ntr) { await db.query('DELETE FROM ordenes_trabajo WHERE id=$1 AND empresa_id=$2', [otId, empresaId]); continue; }
+    const estado = x.apl === 0 ? 'Pendiente' : x.apl === x.nd ? 'Aplicada' : 'Parcial';
+    await db.query(`UPDATE ordenes_trabajo SET estado=$3 WHERE id=$1 AND empresa_id=$2 AND estado <> 'Cancelada'`, [otId, empresaId, estado]);
+  }
+  for (const c of casos) {
+    if (c.tipo.indexOf('past_') !== 0) continue;
+    if (dec(c) === 'borrar') {
+      await db.query('DELETE FROM pastoreos WHERE id=$1 AND empresa_id=$2', [c.pastoreoId, empresaId]);
+    } else {
+      const principal = c.quedan[0];
+      const campo = (await db.query('SELECT campo_id FROM lotes WHERE id=$1', [principal])).rows[0];
+      await db.query(
+        `UPDATE pastoreos SET lote_id = CASE WHEN lote_id = ANY($3::text[]) THEN lote_id ELSE $4 END,
+                lote_ids = $5, campo_id = CASE WHEN lote_id = ANY($3::text[]) THEN campo_id ELSE $6 END, actualizado = now()
+          WHERE id=$1 AND empresa_id=$2`,
+        [c.pastoreoId, empresaId, c.quedan, principal, c.quedan.length > 1 ? c.quedan : null, campo ? campo.campo_id : null]);
+    }
+  }
+  await db.query('DELETE FROM pastoreo_superficie WHERE empresa_id=$1 AND lote_id = ANY($2::text[])', [empresaId, salenIds]);
+  await db.query('DELETE FROM pastoreo_recurso    WHERE empresa_id=$1 AND lote_id = ANY($2::text[])', [empresaId, salenIds]);
+}
+
+// Vista previa para la Revisión: qué lotes con historia no siguen y qué se puede hacer.
+app.post('/api/carga-excel/plan/impacto', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general' && sesion.rol !== 'admin_cliente') {
+      return res.status(403).json({ error: 'La carga masiva desde Excel la hace un administrador' });
+    }
+    if (!b.empresaId) return res.status(400).json({ error: 'Falta empresaId' });
+    if (!(await obtenerPermiso(req, b.empresaId))) return res.status(403).json({ error: 'Sin acceso a esta empresa' });
+    const lotes = (b.lotes || []).map(l => ({ ...l }));
+    _dedupNombresLotes(lotes);
+    const r = await _resolverLotesPlan(pool, b.empresaId, b.campos || [], lotes);
+    const { casos, info } = await _casosPlan(pool, b.empresaId, r.salen, !!b.conRegistro);
+    res.json({ casos, info, conservados: Object.keys(r.loteIdMap).length });
+  } catch (err) {
+    console.error('/api/carga-excel/plan/impacto POST error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
 app.post('/api/carga-excel/plan', async (req, res) => {
   const b = req.body || {};
   const empresaId = b.empresaId;
@@ -2610,6 +2830,21 @@ app.post('/api/carga-excel/plan', async (req, res) => {
     const informe = b.informe || {};
 
     await client.query('BEGIN');
+
+    // Lotes con OT o pastoreos que no siguen: tiene que haber una decisión para
+    // cada caso (las toma quien carga, en la Revisión). Los lotes con el mismo
+    // campo + nombre que uno existente conservan su id.
+    _dedupNombresLotes(lotes);
+    const resol = await _resolverLotesPlan(client, empresaId, campos, lotes);
+    const { casos } = await _casosPlan(client, empresaId, resol.salen, !!b.conRegistro);
+    const decisiones = b.decisiones || {};
+    if (_decisionesFaltantes(casos, decisiones).length) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Hay lotes con órdenes de trabajo o pastoreos que no siguen en el plan nuevo: decidí qué hacer con cada uno en la Revisión.', casos });
+    }
+    for (const l of lotes) if (resol.loteIdMap[l.id]) l.id = resol.loteIdMap[l.id];
+    for (const a of actividades) if (a.loteId && resol.loteIdMap[a.loteId]) a.loteId = resol.loteIdMap[a.loteId];
+    await _aplicarDecisionesPlan(client, empresaId, casos, decisiones, resol.salen.map(r => r.id));
 
     // Campañas (catálogo global): el Excel las trae como texto ('25-26'). Se
     // reconocen contra las existentes por nombre normalizado (25-26 = 25/26 =
@@ -2691,19 +2926,8 @@ app.post('/api/carga-excel/plan', async (req, res) => {
     }
 
     // Lotes + actividades: reemplazo total (borra TODO lo anterior de la empresa).
-    // El Excel puede traer el mismo nombre de lote más de una vez (ej. una
-    // parcela que se partió y quedó con el mismo nombre en las dos filas) —
-    // nuestra base exige nombre único por empresa (misma regla que usa
-    // tablero_uso_suelo.html), así que a partir de la 2ª repetición se le
-    // agrega un sufijo " (2)", " (3)"... para poder importar las dos sin perder
-    // ningún dato; se pueden renombrar a mano después si corresponde.
-    const vistosNombre = {};
-    for (const l of lotes) {
-      const k = (l.nombre || '').trim().toLowerCase();
-      if (!k) continue;
-      vistosNombre[k] = (vistosNombre[k] || 0) + 1;
-      if (vistosNombre[k] > 1) l.nombre = (l.nombre || '').trim() + ' (' + vistosNombre[k] + ')';
-    }
+    // Los nombres repetidos del Excel ya llevan sufijo " (2)", " (3)"... (ver
+    // _dedupNombresLotes al principio): la base exige nombre único por empresa.
     // El Excel no trae el mapa (KML): se conserva el de cada lote que sigue
     // existiendo, por id o por campo + nombre.
     const geoPrev = await client.query(
@@ -2739,13 +2963,13 @@ app.post('/api/carga-excel/plan', async (req, res) => {
       `INSERT INTO cargas_excel (id, empresa_id, usuario_id, partes, resumen, avisos)
        VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,$6::jsonb)`,
       ['carga_' + Date.now(), empresaId, sesion.id,
-       JSON.stringify({ plan: true, reg: false }),
+       JSON.stringify({ plan: true, reg: false, decisiones: casos.map(c => ({ caso: c.detalle, lote: c.lote, decision: decisiones[c.id] })) }),
        JSON.stringify(informe.resumen || []),
        JSON.stringify(informe.avisos || [])]
     );
 
     await client.query('COMMIT');
-    res.json({ status: 'ok', lotes: lotes.length, actividades: actividades.length });
+    res.json({ status: 'ok', lotes: lotes.length, actividades: actividades.length, loteIdMap: resol.loteIdMap });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     console.error('/api/carga-excel/plan POST error:', err);
@@ -3763,6 +3987,11 @@ app.post('/api/carga-excel/registro', async (req, res) => {
     }
 
     // Borrar lo de la empresa (operativo primero: movimientos/OT apuntan a los catálogos).
+    // % MS (Registro de Pastoreos): el Excel no lo trae; se conserva por id o por nombre + tipo.
+    const msPrev = await client.query(
+      `SELECT id, lower(trim(datos->>'nombre')) || '|' || coalesce(datos->>'tipo','') AS k, pct_ms FROM insumos WHERE empresa_id=$1 AND pct_ms IS NOT NULL`, [empresaId]);
+    const msPorId = {}, msPorNombre = {};
+    for (const r of msPrev.rows) { msPorId[r.id] = r.pct_ms; msPorNombre[r.k] = r.pct_ms; }
     const borrados = await borrarOperativoInsumosOt(client, empresaId);
     borrados['insumos'] = (await client.query('DELETE FROM insumos WHERE empresa_id=$1', [empresaId])).rowCount;
     borrados['depósitos'] = (await client.query('DELETE FROM depositos WHERE empresa_id=$1', [empresaId])).rowCount;
@@ -3776,7 +4005,9 @@ app.post('/api/carga-excel/registro', async (req, res) => {
       if (d.unidadId && unidadIdMap[d.unidadId]) d.unidadId = unidadIdMap[d.unidadId];
       const op = opIns[x.id];
       if (op) { if (op.depositoId) d.depositoId = op.depositoId; d.stockMin = Number(op.stockMin) || 0; d.moneda = op.moneda === 'USD' ? 'USD' : 'ARS'; }
-      await client.query('INSERT INTO insumos (id, empresa_id, datos) VALUES ($1,$2,$3)', [x.id, empresaId, d]);
+      delete d.pctMS;
+      const ms = msPorId[x.id] != null ? msPorId[x.id] : msPorNombre[String(d.nombre || '').trim().toLowerCase() + '|' + (d.tipo || '')];
+      await client.query('INSERT INTO insumos (id, empresa_id, datos, pct_ms) VALUES ($1,$2,$3,$4)', [x.id, empresaId, d, ms != null ? ms : null]);
     }
     for (const x of depositos) await guardarDeposito(client, sinIdEmp(x));
     for (const x of terceros) await client.query('INSERT INTO terceros (id, empresa_id, datos) VALUES ($1,$2,$3)', [x.id, empresaId, sinIdEmp(x)]);
@@ -4298,6 +4529,666 @@ app.delete('/api/calendario-actividades/hechas/:anioMes/:tareaId', async (req, r
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// REGISTRO DE PASTOREOS (registro_pastoreos.html)
+// ─────────────────────────────────────────────────────────────────────────────
+// El tablero trabaja con los mismos objetos que guardaba en localStorage (claves
+// gan_*). El servidor los arma desde tablas en columnas al leer y los desarma al
+// guardar: el pastoreo viaja como documento (con sus movimientos y entregas de
+// suplemento) y se guarda entero en una transacción.
+//
+// Permisos (mismo criterio que el tablero): ver para leer, cargar para guardar,
+// administrar para borrar y restaurar respaldo; categorías de hacienda solo
+// admin_general. Campos: un usuario con campos restringidos ve solo los
+// pastoreos de sus campos y no puede guardar nada sobre lotes de otros campos
+// (incluye los pases: decisión del cliente, 2026-11-11).
+const TOOL_PAST = 'registro_pastoreos';
+const MSG_PAST_VER = 'Tu usuario no tiene acceso al Registro de Pastoreos';
+const MSG_PAST_CARGAR = 'Tu usuario tiene permiso solo de consulta en el Registro de Pastoreos';
+const MSG_PAST_ADM = 'Esta acción requiere permiso de administrar en el Registro de Pastoreos';
+
+// fecha 'YYYY-MM-DD' válida -> [fecha, null]; cualquier otra cosa se conserva como texto
+function pastFecha(s) {
+  if (s == null || s === '') return [null, null];
+  const t = String(s);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
+    const d = new Date(t + 'T00:00:00Z');
+    if (!isNaN(d) && d.toISOString().slice(0, 10) === t) return [t, null];
+  }
+  return [null, t];
+}
+function pastNum(x) {
+  if (x == null || x === '') return null;
+  const n = Number(x);
+  return isFinite(n) ? n : null;
+}
+function pastTxt(x) { return x == null ? '' : String(x); }
+function pastFechaOut(fecha, txt) {
+  if (fecha) return (fecha instanceof Date) ? fecha.toISOString().slice(0, 10) : String(fecha).slice(0, 10);
+  return txt || '';
+}
+function pastIso(t) { return t ? new Date(t).toISOString() : undefined; }
+
+// Contexto común: sesión, permiso y nivel requerido. Devuelve null si ya respondió.
+async function pastContexto(req, res, empresaId, nivel) {
+  const sesion = await obtenerSesion(req);
+  if (!sesion) { res.status(401).json({ error: 'No autenticado' }); return null; }
+  if (!empresaId) { res.status(400).json({ error: 'Falta empresaId' }); return null; }
+  const permiso = await obtenerPermiso(req, empresaId);
+  if (!permiso) { res.status(403).json({ error: 'Sin acceso a esta empresa' }); return null; }
+  if (!puedeEnHerramienta(permiso, TOOL_PAST, 'ver')) { res.status(403).json({ error: MSG_PAST_VER }); return null; }
+  if (nivel === 'cargar' && !puedeEnHerramienta(permiso, TOOL_PAST, 'cargar')) { res.status(403).json({ error: MSG_PAST_CARGAR }); return null; }
+  if (nivel === 'administrar' && !puedeEnHerramienta(permiso, TOOL_PAST, 'administrar')) { res.status(403).json({ error: MSG_PAST_ADM }); return null; }
+  return { sesion, permiso };
+}
+
+// Lotes de campos que el usuario no tiene habilitados, entre los indicados.
+// Devuelve [] si no tiene restricción de campos.
+async function pastLotesAjenos(db, permiso, empresaId, loteIds) {
+  if (!(permiso.campoIds || []).length) return [];
+  const ids = (loteIds || []).filter(Boolean);
+  if (!ids.length) return [];
+  const r = await db.query(
+    `SELECT l.id, l.nombre, l.campo_id, c.nombre AS campo FROM lotes l LEFT JOIN campos c ON c.id = l.campo_id
+      WHERE l.empresa_id = $1 AND l.id = ANY($2::text[])
+     UNION ALL
+     SELECT k.id, k.nombre, k.campo_id, c.nombre AS campo FROM pastoreo_corrales k LEFT JOIN campos c ON c.id = k.campo_id
+      WHERE k.empresa_id = $1 AND k.id = ANY($2::text[])`, [empresaId, ids]);
+  return r.rows.filter(x => !campoHabilitado(permiso, x.campo_id));
+}
+function pastMsgAjenos(ajenos) {
+  const campos = [...new Set(ajenos.map(x => x.campo || x.campo_id))].join(', ');
+  return 'No tenés permiso sobre el campo ' + campos + ' (lote ' + ajenos.map(x => x.nombre).join(', ') +
+    '). Pedile al administrador acceso a todos los campos que manejás.';
+}
+function lotesDeDoc(d) {
+  const ls = (d && Array.isArray(d.loteIds) && d.loteIds.length) ? d.loteIds : [d && d.loteId];
+  return ls.filter(Boolean);
+}
+
+// ── Lectura: arma los "documentos" gan_* que espera el tablero ───────────────
+async function pastLeerPastoreos(db, empresaId, permiso) {
+  const ps = await db.query(
+    `SELECT id, campania_id, campo_id, lote_id, lote_ids, corral_id, num, tipo_actividad_id, origen, importado, creado
+       FROM pastoreos WHERE empresa_id = $1 ORDER BY lote_id, num`, [empresaId]);
+  const visibles = ps.rows.filter(p => campoHabilitado(permiso, p.campo_id));
+  if (!visibles.length) return [];
+  const ids = visibles.map(p => p.id);
+  const [mv, sp, sc] = await Promise.all([
+    db.query(`SELECT * FROM pastoreo_movimientos WHERE empresa_id = $1 AND pastoreo_id = ANY($2::text[]) ORDER BY pastoreo_id, orden`, [empresaId, ids]),
+    db.query(`SELECT * FROM pastoreo_suplementos WHERE empresa_id = $1 AND pastoreo_id = ANY($2::text[]) ORDER BY pastoreo_id, orden`, [empresaId, ids]),
+    db.query(`SELECT * FROM pastoreo_suplemento_componentes WHERE empresa_id = $1 AND pastoreo_id = ANY($2::text[]) ORDER BY pastoreo_id, suplemento_id, orden`, [empresaId, ids]),
+  ]);
+  const comps = {};
+  for (const c of sc.rows) {
+    const k = c.pastoreo_id + '|' + c.suplemento_id;
+    (comps[k] = comps[k] || []).push({ insumoId: c.insumo_id, pctIncl: pastNum(c.pct_incl), pctMS: pastNum(c.pct_ms) });
+  }
+  const docs = {};
+  for (const p of visibles) {
+    const d = {
+      id: p.id, empresaId, campaniaId: p.campania_id, campoId: p.campo_id, loteId: p.lote_id,
+      loteIds: (p.lote_ids && p.lote_ids.length) ? p.lote_ids : null, num: p.num,
+      tipoActividadId: p.tipo_actividad_id, movs: [], supl: [],
+    };
+    if (p.corral_id) d.corralId = p.corral_id;
+    if (p.origen) d.origen = p.origen;
+    if (p.importado) d.importado = true;
+    if (p.creado) d.creado = pastIso(p.creado);
+    docs[p.id] = d;
+  }
+  for (const m of mv.rows) {
+    const d = docs[m.pastoreo_id]; if (!d) continue;
+    const o = { id: m.id, fecha: pastFechaOut(m.fecha, m.fecha_txt), tipo: m.tipo, categoriaId: m.categoria_id,
+      cab: pastNum(m.cab), kg: pastNum(m.kg), obs: m.obs };
+    if (m.rodeo_id) o.rodeoId = m.rodeo_id;
+    if (m.cambio_id) o.cambioId = m.cambio_id;
+    if (m.cierra) o.cierra = true;
+    if (m.kg_origen != null) o.kgOrigen = pastNum(m.kg_origen);
+    if (m.kg_destino != null) o.kgDestino = pastNum(m.kg_destino);
+    if (m.destino_lote_id) o.destinoLoteId = m.destino_lote_id;
+    if (m.destino_rodeo_id) o.destinoRodeoId = m.destino_rodeo_id;
+    if (m.a_term) o.aTerm = true;
+    d.movs.push(o);
+  }
+  for (const s of sp.rows) {
+    const d = docs[s.pastoreo_id]; if (!d) continue;
+    const o = { id: s.id, fecha: pastFechaOut(s.fecha, s.fecha_txt), kgTC: pastNum(s.kg_tc), obs: s.obs };
+    if (s.insumo_id) o.insumoId = s.insumo_id;
+    if (s.racion_id) { o.racionId = s.racion_id; o.comp = comps[s.pastoreo_id + '|' + s.id] || []; }
+    if (s.racion_nombre != null) o.racionNombre = s.racion_nombre;
+    if (s.pct_ms != null) o.pctMS = pastNum(s.pct_ms);
+    if (s.humedad != null) o.humedad = pastNum(s.humedad);
+    if (s.remito != null) o.remito = s.remito;
+    d.supl.push(o);
+  }
+  return Object.values(docs);
+}
+
+async function pastLeerTodo(db, empresaId, permiso) {
+  const filtra = (permiso.campoIds || []).length > 0;
+  const lotesOk = filtra
+    ? (await db.query('SELECT id FROM lotes WHERE empresa_id = $1 AND (campo_id IS NULL OR campo_id = ANY($2::text[]))', [empresaId, permiso.campoIds])).rows.map(r => r.id)
+    : null;
+  const loteVisible = id => !lotesOk || lotesOk.indexOf(id) !== -1;
+  const [pastoreos, cats, negs, rods, racs, rcomp, ms, sup, rec, tas, cfg, pend, cors, ress, pes, pesf] = await Promise.all([
+    pastLeerPastoreos(db, empresaId, permiso),
+    db.query('SELECT id, nombre, orden, activo FROM categorias_hacienda ORDER BY orden, nombre'),
+    db.query('SELECT id, nombre, activo, tenencia, socio, ambito FROM negocios_ganaderos WHERE empresa_id = $1 ORDER BY nombre', [empresaId]),
+    db.query('SELECT * FROM rodeos WHERE empresa_id = $1 ORDER BY nombre', [empresaId]),
+    db.query('SELECT * FROM raciones WHERE empresa_id = $1 ORDER BY nombre', [empresaId]),
+    db.query('SELECT racion_id, insumo_id, pct_incl FROM racion_componentes WHERE empresa_id = $1 ORDER BY racion_id, orden', [empresaId]),
+    db.query('SELECT id, pct_ms FROM insumos WHERE empresa_id = $1 AND pct_ms IS NOT NULL', [empresaId]),
+    db.query('SELECT campania_id, lote_id, ganadera FROM pastoreo_superficie WHERE empresa_id = $1', [empresaId]),
+    db.query('SELECT campania_id, lote_id, tipo_actividad_id FROM pastoreo_recurso WHERE empresa_id = $1', [empresaId]),
+    db.query('SELECT tipo_actividad_id, tcb, fecha FROM pastoreo_tasas WHERE empresa_id = $1', [empresaId]),
+    db.query('SELECT datos FROM pastoreo_config WHERE empresa_id = $1', [empresaId]),
+    db.query('SELECT items FROM pastoreo_pendientes WHERE empresa_id = $1', [empresaId]),
+    db.query('SELECT * FROM pastoreo_corrales WHERE empresa_id = $1 ORDER BY nombre', [empresaId]),
+    db.query('SELECT * FROM pastoreo_reservas WHERE empresa_id = $1 ORDER BY fecha', [empresaId]),
+    db.query('SELECT * FROM pastoreo_pesadas WHERE empresa_id = $1 ORDER BY campania_id, trimestre', [empresaId]),
+    db.query('SELECT * FROM pastoreo_pesada_filas WHERE empresa_id = $1 ORDER BY pesada_id, orden', [empresaId]),
+  ]);
+  const corralVisible = {};
+  for (const k of cors.rows) corralVisible[k.id] = campoHabilitado(permiso, k.campo_id);
+  const lugarVisible = id => (Object.prototype.hasOwnProperty.call(corralVisible, id) ? corralVisible[id] : loteVisible(id));
+  const filasPes = {};
+  for (const f of pesf.rows) {
+    if (!lugarVisible(f.corral_id || f.lote_id)) continue;
+    const o = { pastoreoId: f.pastoreo_id, loteId: f.lote_id, campoId: f.campo_id || '', categoriaId: f.categoria_id, cab: pastNum(f.cab), kg: pastNum(f.kg) };
+    if (f.rodeo_id) o.rodeoId = f.rodeo_id;
+    if (f.corral_id) o.corralId = f.corral_id;
+    (filasPes[f.pesada_id] = filasPes[f.pesada_id] || []).push(o);
+  }
+  const compsPorRac = {};
+  for (const c of rcomp.rows) (compsPorRac[c.racion_id] = compsPorRac[c.racion_id] || []).push({ insumoId: c.insumo_id, pctIncl: pastNum(c.pct_incl) });
+  return {
+    gan_pastoreos: pastoreos,
+    gan_categorias: cats.rows.map(c => ({ id: c.id, nombre: c.nombre, orden: c.orden, activo: c.activo })),
+    gan_negocios: negs.rows.map(n => ({ id: n.id, empresaId, nombre: n.nombre, activo: n.activo, tenencia: n.tenencia, socio: n.socio, ambito: n.ambito })),
+    gan_rodeos: rods.rows.map(r => ({ id: r.id, empresaId, negocioId: r.negocio_id || '', nombre: r.nombre, activo: r.activo, obs: r.obs,
+      creado: pastIso(r.creado), actualizado: pastIso(r.actualizado) })),
+    gan_raciones: racs.rows.map(r => ({ id: r.id, empresaId, nombre: r.nombre, componentes: compsPorRac[r.id] || [], activa: r.activa,
+      obs: r.obs, creado: pastIso(r.creado), actualizado: pastIso(r.actualizado) })),
+    gan_insumos_ms: ms.rows.map(r => ({ empresaId, insumoId: r.id, pctMS: pastNum(r.pct_ms) })),
+    gan_superficie: sup.rows.filter(r => loteVisible(r.lote_id)).map(r => ({ empresaId, campaniaId: r.campania_id, loteId: r.lote_id, ganadera: r.ganadera })),
+    gan_recurso: rec.rows.filter(r => loteVisible(r.lote_id)).map(r => ({ empresaId, campaniaId: r.campania_id, loteId: r.lote_id, tipoActividadId: r.tipo_actividad_id })),
+    gan_tasas: tas.rows.map(r => ({ empresaId, tipoActividadId: r.tipo_actividad_id, tcb: pastNum(r.tcb), fecha: pastFechaOut(r.fecha, null) })),
+    gan_cfg: cfg.rows.length ? [Object.assign({}, cfg.rows[0].datos, { empresaId })] : [],
+    gan_pendientes: pend.rows.length ? [{ empresaId, items: pend.rows[0].items || [] }] : [],
+    gan_corrales: cors.rows.filter(k => corralVisible[k.id]).map(k => {
+      const o = { id: k.id, empresaId, campoId: k.campo_id, nombre: k.nombre, tipo: k.tipo, activo: k.activo, obs: k.obs,
+        creado: pastIso(k.creado), actualizado: pastIso(k.actualizado) };
+      if (k.capacidad != null) o.capacidad = k.capacidad;
+      return o;
+    }),
+    gan_reservas: ress.rows.filter(r => loteVisible(r.lote_id)).map(r => ({ id: r.id, empresaId, campaniaId: r.campania_id, loteId: r.lote_id,
+      campoId: r.campo_id || '', tipoActividadId: r.tipo_actividad_id, fecha: pastFechaOut(r.fecha, null), tipo: r.tipo, cant: r.cant,
+      kgUnidad: pastNum(r.kg_unidad), pctMS: pastNum(r.pct_ms), ha: pastNum(r.ha), obs: r.obs, creado: pastIso(r.creado), actualizado: pastIso(r.actualizado) })),
+    gan_pesadas: pes.rows.map(x => ({ id: x.id, empresaId, campaniaId: x.campania_id, trimestre: x.trimestre, fechaRef: pastFechaOut(x.fecha_ref, null),
+      filas: filasPes[x.id] || [], creado: pastIso(x.creado), actualizado: pastIso(x.actualizado) })),
+  };
+}
+
+app.get('/api/pastoreos/datos', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const c = await pastContexto(req, res, empresaId, 'ver'); if (!c) return;
+    res.json(await pastLeerTodo(pool, empresaId, c.permiso));
+  } catch (err) {
+    console.error('/api/pastoreos/datos GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// ── Escritura de un pastoreo (documento completo) ────────────────────────────
+async function pastEscribir(db, empresaId, d) {
+  const lotes = lotesDeDoc(d);
+  if (!d.id) throw Object.assign(new Error('pastoreo sin id'), { http: 400, msg: 'Pastoreo sin identificador' });
+  if (!lotes.length) throw Object.assign(new Error('pastoreo sin lote'), { http: 400, msg: 'El pastoreo no tiene lote' });
+  const lr = await db.query(`SELECT campo_id FROM lotes WHERE id = $1 AND empresa_id = $2
+                             UNION ALL SELECT campo_id FROM pastoreo_corrales WHERE id = $1 AND empresa_id = $2`, [d.loteId || lotes[0], empresaId]);
+  const campoId = lr.rows.length ? lr.rows[0].campo_id : (d.campoId || null);
+  await db.query(
+    `INSERT INTO pastoreos (id, empresa_id, campania_id, campo_id, lote_id, lote_ids, num, tipo_actividad_id, origen, importado, creado, actualizado, corral_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$11,$10, now(), $12)
+     ON CONFLICT (id, empresa_id) DO UPDATE SET campania_id=$3, campo_id=$4, lote_id=$5, lote_ids=$6, num=$7,
+       tipo_actividad_id=$8, origen=$9, importado=$11, creado=COALESCE(pastoreos.creado, $10), actualizado=now(), corral_id=$12`,
+    [d.id, empresaId, d.campaniaId || null, campoId, d.loteId || lotes[0],
+     (Array.isArray(d.loteIds) && d.loteIds.length) ? d.loteIds : null,
+     pastNum(d.num) != null ? Math.round(pastNum(d.num)) : null, d.tipoActividadId || null, pastTxt(d.origen),
+     d.creado || null, d.importado === true, d.corralId || null]);
+  // hijos: se reemplazan enteros (el documento es la verdad)
+  await db.query('DELETE FROM pastoreo_movimientos WHERE pastoreo_id = $1 AND empresa_id = $2', [d.id, empresaId]);
+  await db.query('DELETE FROM pastoreo_suplementos WHERE pastoreo_id = $1 AND empresa_id = $2', [d.id, empresaId]);
+  const movs = Array.isArray(d.movs) ? d.movs : [];
+  for (let i = 0; i < movs.length; i++) {
+    const m = movs[i] || {};
+    const f = pastFecha(m.fecha);
+    await db.query(
+      `INSERT INTO pastoreo_movimientos (pastoreo_id, empresa_id, id, orden, fecha, fecha_txt, tipo, categoria_id, rodeo_id, cab, kg, obs, cambio_id, cierra,
+                                         kg_origen, kg_destino, destino_lote_id, destino_rodeo_id, a_term)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+      [d.id, empresaId, m.id || ('m' + i), i, f[0], f[1], pastTxt(m.tipo), m.categoriaId || null, m.rodeoId || null,
+       pastNum(m.cab), pastNum(m.kg), pastTxt(m.obs), m.cambioId || null, m.cierra === true,
+       pastNum(m.kgOrigen), pastNum(m.kgDestino), m.destinoLoteId || null, m.destinoRodeoId || null, m.aTerm === true]);
+  }
+  const supl = Array.isArray(d.supl) ? d.supl : [];
+  for (let i = 0; i < supl.length; i++) {
+    const s = supl[i] || {};
+    const f = pastFecha(s.fecha), sid = s.id || ('s' + i);
+    await db.query(
+      `INSERT INTO pastoreo_suplementos (pastoreo_id, empresa_id, id, orden, fecha, fecha_txt, insumo_id, racion_id, racion_nombre, kg_tc, pct_ms, humedad, remito, obs)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+      [d.id, empresaId, sid, i, f[0], f[1], s.insumoId || null, s.racionId || null,
+       s.racionNombre != null ? String(s.racionNombre) : null, pastNum(s.kgTC), pastNum(s.pctMS), pastNum(s.humedad),
+       s.remito != null ? String(s.remito) : null, pastTxt(s.obs)]);
+    const comp = Array.isArray(s.comp) ? s.comp : [];
+    for (let j = 0; j < comp.length; j++) {
+      const c = comp[j] || {};
+      if (!c.insumoId) continue;
+      await db.query(
+        `INSERT INTO pastoreo_suplemento_componentes (pastoreo_id, empresa_id, suplemento_id, orden, insumo_id, pct_incl, pct_ms)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        [d.id, empresaId, sid, j, c.insumoId, pastNum(c.pctIncl), pastNum(c.pctMS)]);
+    }
+  }
+}
+
+function pastError(res, err, donde) {
+  if (err && err.http) return res.status(err.http).json({ error: err.msg });
+  const u = uniqueViolation(err); if (u) return res.status(409).json({ error: u });
+  if (err && err.code === '23503') {
+    const c = String(err.constraint || '');
+    const msg = /categoria/.test(c) ? 'Hay movimientos con una categoría de hacienda que no existe en el sistema'
+      : /rodeo/.test(c) ? 'Hay movimientos con un rodeo que no existe o que no se puede borrar porque tiene movimientos'
+      : /negocio/.test(c) ? 'La unidad de negocio tiene rodeos: dala de baja en lugar de eliminarla'
+      : /campania/.test(c) ? 'La campaña no existe en el sistema'
+      : (fkViolation(err) || 'Hay datos asociados que lo impiden');
+    return res.status(409).json({ error: msg });
+  }
+  if (err && (err.code === '22P02' || err.code === '22003' || err.code === '23514' || err.code === '22007' || err.code === '22008'))
+    return res.status(400).json({ error: 'Hay un dato con formato inválido' });
+  console.error(donde + ' error:', err);
+  return res.status(500).json({ error: 'Error interno del servidor' });
+}
+
+// Guarda uno o varios pastoreos en una transacción (un pase escribe el origen y
+// el destino juntos). importacion=true: carga única del histórico, solo
+// admin_general y solo si la empresa todavía no tiene pastoreos.
+app.post('/api/pastoreos/guardar', async (req, res) => {
+  const b = req.body || {}, empresaId = b.empresaId;
+  const c = await pastContexto(req, res, empresaId, 'cargar').catch(err => { pastError(res, err, '/api/pastoreos/guardar'); return null; });
+  if (!c) return;
+  const docs = Array.isArray(b.docs) ? b.docs : [];
+  if (!docs.length) return res.status(400).json({ error: 'No hay pastoreos para guardar' });
+  const client = await pool.connect();
+  try {
+    if (b.importacion) {
+      if (c.sesion.rol !== 'admin_general') return res.status(403).json({ error: 'La carga del histórico la hace el equipo Puntal' });
+      const ya = await client.query('SELECT 1 FROM pastoreos WHERE empresa_id = $1 LIMIT 1', [empresaId]);
+      if (ya.rows.length) return res.status(409).json({ error: 'Esta empresa ya tiene pastoreos: el histórico se importa una sola vez' });
+    }
+    // campos: los lotes nuevos y los que ya tenía cada pastoreo tienen que ser de campos habilitados
+    const ids = docs.map(d => d && d.id).filter(Boolean);
+    const prev = ids.length ? await client.query('SELECT lote_id, lote_ids FROM pastoreos WHERE empresa_id = $1 AND id = ANY($2::text[])', [empresaId, ids]) : { rows: [] };
+    let lotes = [];
+    const recursos = Array.isArray(b.recursos) ? b.recursos.filter(x => x && x.loteId && x.campaniaId) : [];
+    for (const d of docs) lotes = lotes.concat(lotesDeDoc(d));
+    for (const x of recursos) lotes.push(x.loteId);
+    for (const p of prev.rows) lotes = lotes.concat(p.lote_ids && p.lote_ids.length ? p.lote_ids : [p.lote_id]);
+    const ajenos = await pastLotesAjenos(client, c.permiso, empresaId, [...new Set(lotes)]);
+    if (ajenos.length) return res.status(403).json({ error: pastMsgAjenos(ajenos) });
+
+    await client.query('BEGIN');
+    for (const d of docs) await pastEscribir(client, empresaId, d);
+    // recurso actual de los lotes (BUILD 61): se guarda junto con el pastoreo
+    for (const x of recursos) {
+      if (x.tipoActividadId) await PAST_COLS.recurso.guardar(client, empresaId, x);
+      else await PAST_COLS.recurso.borrar(client, empresaId, x);
+    }
+    if (b.importacion && b.pendientes) {
+      await client.query(
+        `INSERT INTO pastoreo_pendientes (empresa_id, items) VALUES ($1, $2::jsonb)
+         ON CONFLICT (empresa_id) DO UPDATE SET items = $2::jsonb`, [empresaId, JSON.stringify(b.pendientes.items || [])]);
+    }
+    if (b.importacion && Array.isArray(b.insumosMs)) {
+      for (const x of b.insumosMs) {
+        if (!x || !x.insumoId || pastNum(x.pctMS) == null) continue;
+        await client.query('UPDATE insumos SET pct_ms = $3 WHERE id = $1 AND empresa_id = $2 AND pct_ms IS NULL', [x.insumoId, empresaId, pastNum(x.pctMS)]);
+      }
+    }
+    await client.query('COMMIT');
+    res.json({ status: 'ok', guardados: docs.length });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    pastError(res, err, '/api/pastoreos/guardar');
+  } finally {
+    client.release();
+  }
+});
+
+app.delete('/api/pastoreos/:id', async (req, res) => {
+  const empresaId = req.query.empresaId;
+  try {
+    const c = await pastContexto(req, res, empresaId, 'administrar'); if (!c) return;
+    const p = await pool.query('SELECT lote_id, lote_ids FROM pastoreos WHERE id = $1 AND empresa_id = $2', [req.params.id, empresaId]);
+    if (!p.rows.length) return res.status(404).json({ error: 'El pastoreo no existe' });
+    const ajenos = await pastLotesAjenos(pool, c.permiso, empresaId, p.rows[0].lote_ids && p.rows[0].lote_ids.length ? p.rows[0].lote_ids : [p.rows[0].lote_id]);
+    if (ajenos.length) return res.status(403).json({ error: pastMsgAjenos(ajenos) });
+    await pool.query('DELETE FROM pastoreos WHERE id = $1 AND empresa_id = $2', [req.params.id, empresaId]);
+    res.json({ status: 'ok' });
+  } catch (err) { pastError(res, err, '/api/pastoreos DELETE'); }
+});
+
+// ── Catálogos y correcciones (una fila por llamada) ──────────────────────────
+// POST /api/pastoreos/:col          { empresaId, rec }     alta o modificación
+// DELETE /api/pastoreos/:col/borrar { empresaId, ... }     baja (POST, la clave puede ser compuesta)
+const PAST_COLS = {
+  categorias: {
+    nivel: 'cargar', soloAdminGeneral: true,
+    async guardar(db, emp, r) {
+      if (!r.id || !String(r.nombre || '').trim()) throw Object.assign(new Error(), { http: 400, msg: 'Escribí un nombre.' });
+      await db.query(`INSERT INTO categorias_hacienda (id, nombre, orden, activo) VALUES ($1,$2,$3,$4)
+                      ON CONFLICT (id) DO UPDATE SET nombre=$2, orden=$3, activo=$4`,
+        [r.id, String(r.nombre).trim(), Math.round(pastNum(r.orden) || 0), r.activo !== false]);
+    },
+    async borrar(db, emp, k) {
+      const u = await db.query('SELECT 1 FROM pastoreo_movimientos WHERE categoria_id = $1 LIMIT 1', [k.id]);
+      if (u.rows.length) throw Object.assign(new Error(), { http: 409, msg: 'La categoría tiene movimientos en alguna empresa: dala de baja en lugar de eliminarla.' });
+      await db.query('DELETE FROM categorias_hacienda WHERE id = $1', [k.id]);
+    },
+  },
+  // BUILD 77/87: id = UN de Maestros; se guardan tenencia, socio y ámbito (nombre solo en el catálogo local)
+  negocios: {
+    nivel: 'cargar',
+    async guardar(db, emp, r) {
+      if (!r.id) throw Object.assign(new Error(), { http: 400, msg: 'Falta la unidad de negocio.' });
+      if (r.tenencia === 'capitalizada' && !String(r.socio || '').trim()) throw Object.assign(new Error(), { http: 400, msg: 'Con tenencia capitalizada, el socio es obligatorio.' });
+      await db.query(`INSERT INTO negocios_ganaderos (id, empresa_id, nombre, activo, tenencia, socio, ambito) VALUES ($1,$2,$3,$4,$5,$6,$7)
+                      ON CONFLICT (id, empresa_id) DO UPDATE SET nombre=$3, activo=$4, tenencia=$5, socio=$6, ambito=$7`,
+        [r.id, emp, pastTxt(r.nombre).trim(), r.activo !== false, pastTxt(r.tenencia), pastTxt(r.socio).trim(), pastTxt(r.ambito)]);
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM negocios_ganaderos WHERE id = $1 AND empresa_id = $2', [k.id, emp]); },
+  },
+  rodeos: {
+    nivel: 'cargar',
+    async guardar(db, emp, r) {
+      if (!r.id || !String(r.nombre || '').trim()) throw Object.assign(new Error(), { http: 400, msg: 'Escribí un nombre.' });
+      await db.query(`INSERT INTO rodeos (id, empresa_id, negocio_id, nombre, activo, obs, creado, actualizado) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+                      ON CONFLICT (id, empresa_id) DO UPDATE SET negocio_id=$3, nombre=$4, activo=$5, obs=$6, actualizado=$8`,
+        [r.id, emp, r.negocioId || null, String(r.nombre).trim(), r.activo !== false, pastTxt(r.obs), r.creado || new Date().toISOString(), r.actualizado || new Date().toISOString()]);
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM rodeos WHERE id = $1 AND empresa_id = $2', [k.id, emp]); },
+  },
+  raciones: {
+    nivel: 'cargar',
+    async guardar(db, emp, r) {
+      if (!r.id || !String(r.nombre || '').trim()) throw Object.assign(new Error(), { http: 400, msg: 'Escribí un nombre.' });
+      await db.query(`INSERT INTO raciones (id, empresa_id, nombre, activa, obs, creado, actualizado) VALUES ($1,$2,$3,$4,$5,$6,$7)
+                      ON CONFLICT (id, empresa_id) DO UPDATE SET nombre=$3, activa=$4, obs=$5, actualizado=$7`,
+        [r.id, emp, String(r.nombre).trim(), r.activa !== false, pastTxt(r.obs), r.creado || new Date().toISOString(), r.actualizado || new Date().toISOString()]);
+      await db.query('DELETE FROM racion_componentes WHERE racion_id = $1 AND empresa_id = $2', [r.id, emp]);
+      const cs = Array.isArray(r.componentes) ? r.componentes : [];
+      for (let i = 0; i < cs.length; i++) {
+        if (!cs[i] || !cs[i].insumoId) continue;
+        await db.query('INSERT INTO racion_componentes (racion_id, empresa_id, orden, insumo_id, pct_incl) VALUES ($1,$2,$3,$4,$5)',
+          [r.id, emp, i, cs[i].insumoId, pastNum(cs[i].pctIncl)]);
+      }
+    },
+    async borrar(db, emp, k) {
+      const u = await db.query('SELECT 1 FROM pastoreo_suplementos WHERE racion_id = $1 AND empresa_id = $2 LIMIT 1', [k.id, emp]);
+      if (u.rows.length) throw Object.assign(new Error(), { http: 409, msg: 'Tiene entregas: dala de baja en lugar de eliminarla.' });
+      await db.query('DELETE FROM raciones WHERE id = $1 AND empresa_id = $2', [k.id, emp]);
+    },
+  },
+  // % MS: dato del insumo; lo carga cualquiera con "cargar" en la herramienta (decisión del cliente)
+  'insumos-ms': {
+    nivel: 'cargar', borrarNivel: 'cargar',
+    async guardar(db, emp, r) {
+      const pm = pastNum(r.pctMS);
+      if (pm == null || pm <= 0 || pm > 100) throw Object.assign(new Error(), { http: 400, msg: 'El % MS tiene que estar entre 1 y 100.' });
+      const u = await db.query('UPDATE insumos SET pct_ms = $3 WHERE id = $1 AND empresa_id = $2', [r.insumoId, emp, pm]);
+      if (!u.rowCount) throw Object.assign(new Error(), { http: 404, msg: 'El insumo no existe' });
+    },
+    async borrar(db, emp, k) { await db.query('UPDATE insumos SET pct_ms = NULL WHERE id = $1 AND empresa_id = $2', [k.insumoId, emp]); },
+  },
+  superficie: {
+    nivel: 'cargar', borrarNivel: 'cargar', porLote: true,
+    async guardar(db, emp, r) {
+      await db.query(`INSERT INTO pastoreo_superficie (empresa_id, campania_id, lote_id, ganadera) VALUES ($1,$2,$3,$4)
+                      ON CONFLICT (empresa_id, campania_id, lote_id) DO UPDATE SET ganadera=$4`, [emp, r.campaniaId, r.loteId, r.ganadera === true]);
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM pastoreo_superficie WHERE empresa_id=$1 AND campania_id=$2 AND lote_id=$3', [emp, k.campaniaId, k.loteId]); },
+  },
+  recurso: {
+    nivel: 'cargar', borrarNivel: 'cargar', porLote: true,
+    async guardar(db, emp, r) {
+      if (!r.tipoActividadId) throw Object.assign(new Error(), { http: 400, msg: 'Elegí el recurso.' });
+      await db.query(`INSERT INTO pastoreo_recurso (empresa_id, campania_id, lote_id, tipo_actividad_id) VALUES ($1,$2,$3,$4)
+                      ON CONFLICT (empresa_id, campania_id, lote_id) DO UPDATE SET tipo_actividad_id=$4`, [emp, r.campaniaId, r.loteId, r.tipoActividadId]);
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM pastoreo_recurso WHERE empresa_id=$1 AND campania_id=$2 AND lote_id=$3', [emp, k.campaniaId, k.loteId]); },
+  },
+  tasas: {
+    nivel: 'cargar', borrarNivel: 'cargar',
+    async guardar(db, emp, r) {
+      const v = pastNum(r.tcb);
+      if (v == null || v < 0 || v > 300) throw Object.assign(new Error(), { http: 400, msg: 'La tasa de crecimiento tiene que estar entre 0 y 300 kg MS/ha/día.' });
+      await db.query(`INSERT INTO pastoreo_tasas (empresa_id, tipo_actividad_id, tcb, fecha) VALUES ($1,$2,$3,$4)
+                      ON CONFLICT (empresa_id, tipo_actividad_id) DO UPDATE SET tcb=$3, fecha=$4`, [emp, r.tipoActividadId, v, pastFecha(r.fecha)[0]]);
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM pastoreo_tasas WHERE empresa_id=$1 AND tipo_actividad_id=$2', [emp, k.tipoActividadId]); },
+  },
+  config: {
+    nivel: 'cargar',
+    async guardar(db, emp, r) {
+      const d = Object.assign({}, r); delete d.empresaId;
+      await db.query(`INSERT INTO pastoreo_config (empresa_id, datos) VALUES ($1,$2::jsonb)
+                      ON CONFLICT (empresa_id) DO UPDATE SET datos=$2::jsonb`, [emp, JSON.stringify(d)]);
+    },
+  },
+  corrales: {
+    nivel: 'cargar', porCampo: true,
+    async guardar(db, emp, r) {
+      if (!r.id || !String(r.nombre || '').trim()) throw Object.assign(new Error(), { http: 400, msg: 'Escribí un nombre.' });
+      if (['inicio', 'recria', 'terminacion'].indexOf(r.tipo) < 0) throw Object.assign(new Error(), { http: 400, msg: 'Elegí el tipo (Inicio, Recría o Terminación).' });
+      const c = await db.query('SELECT 1 FROM campos WHERE id = $1 AND empresa_id = $2', [r.campoId, emp]);
+      if (!c.rows.length) throw Object.assign(new Error(), { http: 400, msg: 'Elegí el campo.' });
+      const l = await db.query('SELECT 1 FROM lotes WHERE empresa_id = $1 AND trim(lower(nombre)) = trim(lower($2))', [emp, String(r.nombre)]);
+      if (l.rows.length) throw Object.assign(new Error(), { http: 409, msg: '“' + String(r.nombre).trim() + '” es el nombre de un lote: elegí otro para no confundirlos.' });
+      const ex = await db.query('SELECT campo_id FROM pastoreo_corrales WHERE id = $1 AND empresa_id = $2', [r.id, emp]);
+      if (ex.rows.length && ex.rows[0].campo_id !== r.campoId) {
+        const u = await db.query('SELECT 1 FROM pastoreos WHERE empresa_id = $1 AND (corral_id = $2 OR lote_id = $2) LIMIT 1', [emp, r.id]);
+        if (u.rows.length) throw Object.assign(new Error(), { http: 409, msg: 'El corral tiene pastoreos: no se puede cambiar de campo.' });
+      }
+      const cap = pastNum(r.capacidad);
+      await db.query(`INSERT INTO pastoreo_corrales (id, empresa_id, campo_id, nombre, tipo, capacidad, activo, obs, creado, actualizado)
+                      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                      ON CONFLICT (id, empresa_id) DO UPDATE SET campo_id=$3, nombre=$4, tipo=$5, capacidad=$6, activo=$7, obs=$8, actualizado=$10`,
+        [r.id, emp, r.campoId, String(r.nombre).trim(), r.tipo, cap != null ? Math.round(cap) : null, r.activo !== false, pastTxt(r.obs),
+         r.creado || new Date().toISOString(), r.actualizado || new Date().toISOString()]);
+    },
+    async borrar(db, emp, k) {
+      const u = await db.query('SELECT 1 FROM pastoreos WHERE empresa_id = $1 AND (corral_id = $2 OR lote_id = $2) LIMIT 1', [emp, k.id]);
+      if (u.rows.length) throw Object.assign(new Error(), { http: 409, msg: 'Tiene pastoreos: dalo de baja en lugar de eliminarlo.' });
+      await db.query('DELETE FROM pastoreo_corrales WHERE id = $1 AND empresa_id = $2', [k.id, emp]);
+    },
+  },
+  reservas: {
+    nivel: 'cargar', porLote: true,
+    async guardar(db, emp, r) {
+      const f = pastFecha(r.fecha)[0];
+      if (!r.id || !r.loteId || !f) throw Object.assign(new Error(), { http: 400, msg: 'Faltan el lote o la fecha de la reserva.' });
+      if (['rollo', 'fardo'].indexOf(r.tipo) < 0) throw Object.assign(new Error(), { http: 400, msg: 'Elegí el tipo.' });
+      const cant = pastNum(r.cant), kg = pastNum(r.kgUnidad), pct = pastNum(r.pctMS), ha = pastNum(r.ha);
+      if (cant == null || cant <= 0 || Math.round(cant) !== cant) throw Object.assign(new Error(), { http: 400, msg: 'La cantidad tiene que ser un número entero mayor que cero.' });
+      if (kg == null || kg <= 0 || kg > 2000) throw Object.assign(new Error(), { http: 400, msg: 'Cargá los kg por unidad (entre 1 y 2.000).' });
+      if (pct == null || pct <= 0 || pct > 100) throw Object.assign(new Error(), { http: 400, msg: 'Cargá el % MS (mayor que 0 y hasta 100).' });
+      if (ha == null || ha <= 0) throw Object.assign(new Error(), { http: 400, msg: 'Cargá la superficie destinada a la reserva (mayor que cero).' });
+      const l = await db.query('SELECT campo_id FROM lotes WHERE id = $1 AND empresa_id = $2', [r.loteId, emp]);
+      if (!l.rows.length) throw Object.assign(new Error(), { http: 400, msg: 'El lote no es de esta empresa.' });
+      await db.query(`INSERT INTO pastoreo_reservas (id, empresa_id, campania_id, lote_id, campo_id, tipo_actividad_id, fecha, tipo, cant, kg_unidad, pct_ms, ha, obs, creado, actualizado)
+                      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+                      ON CONFLICT (id, empresa_id) DO UPDATE SET campania_id=$3, lote_id=$4, campo_id=$5, tipo_actividad_id=$6, fecha=$7, tipo=$8,
+                        cant=$9, kg_unidad=$10, pct_ms=$11, ha=$12, obs=$13, actualizado=$15`,
+        [r.id, emp, r.campaniaId || null, r.loteId, l.rows[0].campo_id, r.tipoActividadId || null, f, r.tipo, cant, kg, pct, ha, pastTxt(r.obs),
+         r.creado || new Date().toISOString(), r.actualizado || new Date().toISOString()]);
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM pastoreo_reservas WHERE id = $1 AND empresa_id = $2', [k.id, emp]); },
+  },
+  pesadas: {
+    nivel: 'cargar',
+    async guardar(db, emp, r) {
+      const f = pastFecha(r.fechaRef)[0];
+      if (!r.id || !r.campaniaId || ['JAS', 'OND', 'EFM', 'AMJ'].indexOf(r.trimestre) < 0 || !f) throw Object.assign(new Error(), { http: 400, msg: 'Faltan la campaña, el trimestre o la fecha de referencia.' });
+      const filas = Array.isArray(r.filas) ? r.filas : [];
+      for (const x of filas) {
+        const kg = pastNum(x && x.kg);
+        if (kg == null || kg <= 0 || kg > 1200) throw Object.assign(new Error(), { http: 400, msg: 'El kg/cab tiene que estar entre 1 y 1.200.' });
+      }
+      await db.query(`INSERT INTO pastoreo_pesadas (id, empresa_id, campania_id, trimestre, fecha_ref, creado, actualizado) VALUES ($1,$2,$3,$4,$5,$6,$7)
+                      ON CONFLICT (id, empresa_id) DO UPDATE SET campania_id=$3, trimestre=$4, fecha_ref=$5, actualizado=$7`,
+        [r.id, emp, r.campaniaId, r.trimestre, f, r.creado || new Date().toISOString(), r.actualizado || new Date().toISOString()]);
+      await db.query('DELETE FROM pastoreo_pesada_filas WHERE pesada_id = $1 AND empresa_id = $2', [r.id, emp]);
+      for (let i = 0; i < filas.length; i++) {
+        const x = filas[i];
+        await db.query(`INSERT INTO pastoreo_pesada_filas (pesada_id, empresa_id, orden, pastoreo_id, lote_id, campo_id, corral_id, rodeo_id, categoria_id, cab, kg)
+                        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+          [r.id, emp, i, x.pastoreoId || null, x.loteId || null, x.campoId || null, x.corralId || null, x.rodeoId || null, x.categoriaId || null, pastNum(x.cab), pastNum(x.kg)]);
+      }
+    },
+    async borrar(db, emp, k) { await db.query('DELETE FROM pastoreo_pesadas WHERE id = $1 AND empresa_id = $2', [k.id, emp]); },
+  },
+  pendientes: {
+    nivel: 'cargar',
+    async guardar(db, emp, r) {
+      await db.query(`INSERT INTO pastoreo_pendientes (empresa_id, items) VALUES ($1,$2::jsonb)
+                      ON CONFLICT (empresa_id) DO UPDATE SET items=$2::jsonb`, [emp, JSON.stringify(Array.isArray(r.items) ? r.items : [])]);
+    },
+  },
+};
+
+app.post('/api/pastoreos/catalogo/:col', async (req, res) => {
+  const b = req.body || {}, empresaId = b.empresaId, cfg = PAST_COLS[req.params.col];
+  try {
+    if (!cfg) return res.status(404).json({ error: 'Colección desconocida' });
+    const c = await pastContexto(req, res, empresaId, cfg.nivel); if (!c) return;
+    if (cfg.soloAdminGeneral && c.sesion.rol !== 'admin_general')
+      return res.status(403).json({ error: 'Las categorías de hacienda son generales: solo el equipo Puntal las crea o modifica.' });
+    const r = b.rec || {};
+    if (req.params.col === 'pesadas' && (c.permiso.campoIds || []).length) {
+      const ajenos = await pastLotesAjenos(pool, c.permiso, empresaId, (Array.isArray(r.filas) ? r.filas : []).map(x => x && (x.corralId || x.loteId)));
+      if (ajenos.length) return res.status(403).json({ error: pastMsgAjenos(ajenos) });
+    }
+    if (cfg.porCampo && !campoHabilitado(c.permiso, r.campoId)) return res.status(403).json({ error: 'Tu usuario no tiene habilitado ese campo.' });
+    if (cfg.porLote) {
+      const ajenos = await pastLotesAjenos(pool, c.permiso, empresaId, [r.loteId]);
+      if (ajenos.length) return res.status(403).json({ error: pastMsgAjenos(ajenos) });
+    }
+    await cfg.guardar(pool, empresaId, r);
+    res.json({ status: 'ok' });
+  } catch (err) { pastError(res, err, '/api/pastoreos/catalogo/' + req.params.col); }
+});
+
+app.post('/api/pastoreos/catalogo/:col/borrar', async (req, res) => {
+  const b = req.body || {}, empresaId = b.empresaId, cfg = PAST_COLS[req.params.col];
+  try {
+    if (!cfg || !cfg.borrar) return res.status(404).json({ error: 'Colección desconocida' });
+    const c = await pastContexto(req, res, empresaId, cfg.borrarNivel || 'administrar'); if (!c) return;
+    if (cfg.soloAdminGeneral && c.sesion.rol !== 'admin_general')
+      return res.status(403).json({ error: 'Las categorías de hacienda son generales: solo el equipo Puntal las crea o modifica.' });
+    const k = b.clave || {};
+    if (cfg.porLote) {
+      const ajenos = await pastLotesAjenos(pool, c.permiso, empresaId, [k.loteId]);
+      if (ajenos.length) return res.status(403).json({ error: pastMsgAjenos(ajenos) });
+    }
+    await cfg.borrar(pool, empresaId, k);
+    res.json({ status: 'ok' });
+  } catch (err) { pastError(res, err, '/api/pastoreos/catalogo/' + req.params.col + '/borrar'); }
+});
+
+// Categorías de hacienda desde Maestros (cliente BUILD 13): catálogo general,
+// lo ve cualquier usuario logueado y lo edita solo admin_general.
+app.get('/api/categorias-hacienda', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    const r = await pool.query(
+      `SELECT c.id, c.nombre, c.orden, c.activo, (SELECT count(*) FROM pastoreo_movimientos m WHERE m.categoria_id = c.id)::int AS movimientos
+         FROM categorias_hacienda c ORDER BY c.orden, c.nombre`);
+    res.json(r.rows);
+  } catch (err) { pastError(res, err, '/api/categorias-hacienda GET'); }
+});
+app.put('/api/categorias-hacienda/:id', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general') return res.status(403).json({ error: 'Las categorías de hacienda son generales: solo el equipo Puntal las crea o modifica.' });
+    const b = req.body || {};
+    const orden = pastNum(b.orden);
+    if (orden == null || orden < 1 || Math.round(orden) !== orden) return res.status(400).json({ error: 'El orden tiene que ser un número entero mayor que cero.' });
+    if (String(b.nombre || '').trim().length > 40) return res.status(400).json({ error: 'El nombre puede tener hasta 40 caracteres.' });
+    await PAST_COLS.categorias.guardar(pool, null, { id: req.params.id, nombre: b.nombre, orden, activo: b.activo });
+    res.json({ status: 'ok' });
+  } catch (err) { pastError(res, err, '/api/categorias-hacienda PUT'); }
+});
+app.delete('/api/categorias-hacienda/:id', async (req, res) => {
+  try {
+    const sesion = await obtenerSesion(req);
+    if (!sesion) return res.status(401).json({ error: 'No autenticado' });
+    if (sesion.rol !== 'admin_general') return res.status(403).json({ error: 'Las categorías de hacienda son generales: solo el equipo Puntal las crea o modifica.' });
+    await PAST_COLS.categorias.borrar(pool, null, { id: req.params.id });
+    res.json({ status: 'ok' });
+  } catch (err) { pastError(res, err, '/api/categorias-hacienda DELETE'); }
+});
+
+// Restaurar un respaldo descargado desde el tablero: reemplaza los datos propios
+// de la empresa en una transacción. Las categorías solo las agrega o modifica
+// admin_general. Para usuarios con campos restringidos no se permite (pisaría
+// pastoreos de campos que no ve).
+app.post('/api/pastoreos/restaurar', async (req, res) => {
+  const b = req.body || {}, empresaId = b.empresaId, d = b.datos || {};
+  const c = await pastContexto(req, res, empresaId, 'administrar').catch(err => { pastError(res, err, '/api/pastoreos/restaurar'); return null; });
+  if (!c) return;
+  if ((c.permiso.campoIds || []).length) return res.status(403).json({ error: 'Para restaurar un respaldo necesitás acceso a todos los campos de la empresa.' });
+  const arr = k => (Array.isArray(d[k]) ? d[k] : []).filter(x => x && x.empresaId === empresaId);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    if (c.sesion.rol === 'admin_general' && Array.isArray(d.gan_categorias)) {
+      for (const x of d.gan_categorias) if (x && x.id && x.nombre) await PAST_COLS.categorias.guardar(client, empresaId, x);
+    }
+    for (const t of ['pastoreos', 'raciones', 'rodeos', 'negocios_ganaderos', 'pastoreo_superficie', 'pastoreo_recurso',
+                     'pastoreo_tasas', 'pastoreo_config', 'pastoreo_pendientes', 'pastoreo_reservas', 'pastoreo_pesadas', 'pastoreo_corrales'])
+      await client.query('DELETE FROM ' + t + ' WHERE empresa_id = $1', [empresaId]);
+    await client.query('UPDATE insumos SET pct_ms = NULL WHERE empresa_id = $1', [empresaId]);
+    for (const x of arr('gan_negocios')) await PAST_COLS.negocios.guardar(client, empresaId, x);
+    for (const x of arr('gan_rodeos')) await PAST_COLS.rodeos.guardar(client, empresaId, x);
+    for (const x of arr('gan_raciones')) await PAST_COLS.raciones.guardar(client, empresaId, x);
+    for (const x of arr('gan_insumos_ms')) {
+      const pm = pastNum(x.pctMS != null ? x.pctMS : (typeof x.humedad === 'number' ? Math.round((1 - x.humedad) * 10000) / 100 : null));
+      if (pm != null && pm > 0 && pm <= 100) await client.query('UPDATE insumos SET pct_ms = $3 WHERE id = $1 AND empresa_id = $2', [x.insumoId, empresaId, pm]);
+    }
+    for (const x of arr('gan_superficie')) await PAST_COLS.superficie.guardar(client, empresaId, x);
+    for (const x of arr('gan_recurso')) if (x.tipoActividadId) await PAST_COLS.recurso.guardar(client, empresaId, x);
+    for (const x of arr('gan_tasas')) if (pastNum(x.tcb) != null) await PAST_COLS.tasas.guardar(client, empresaId, x);
+    const cf = arr('gan_cfg'); if (cf.length) await PAST_COLS.config.guardar(client, empresaId, cf[0]);
+    const pe = arr('gan_pendientes'); if (pe.length) await PAST_COLS.pendientes.guardar(client, empresaId, pe[0]);
+    for (const x of arr('gan_corrales')) await PAST_COLS.corrales.guardar(client, empresaId, x);
+    for (const x of arr('gan_reservas')) await PAST_COLS.reservas.guardar(client, empresaId, x);
+    for (const x of arr('gan_pesadas')) await PAST_COLS.pesadas.guardar(client, empresaId, x);
+    for (const x of arr('gan_pastoreos')) await pastEscribir(client, empresaId, x);
+    await client.query('COMMIT');
+    res.json({ status: 'ok', pastoreos: arr('gan_pastoreos').length });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    pastError(res, err, '/api/pastoreos/restaurar');
+  } finally {
+    client.release();
+  }
+});
+
 const PORT = process.env.PORT || 8080;
 // ─────────────────────────────────────────────────────────────────────────────
 // REGISTRO DE LLUVIAS Y NAPA (lluvias_napa.html, migración 026)

@@ -1,0 +1,11302 @@
+{
+ "herramienta": "registro_pastoreos",
+ "tipo": "historico",
+ "version": 1,
+ "cliente": "La Rinconada - Picurú",
+ "empresa": "María Isabel Racedo y Florencia María Racedo S.H.",
+ "fuente": "RegistroPastoreos.xlsx (depurado por Federico, BUILD 56) · nombres de lote del Plan de Uso PlanUsoSueloRP-Ene2023.xlsx",
+ "nota": "La hoja \"PSA 31 Gan B\" del Excel corresponde al lote PSA 32 Gan B (confirmado): ya viene renombrada. Generado para la migración: lotes renombrados al Plan de Uso; no se migran LR 10 Gan Natural, LR 10 Gand Laguna, LR 7 Gan, LR 7 Gan Chico, Lr 11 Agr A, Lr 11 Agr B, PSA 45 A Gand, PSA 45 Gan Agropiro, PSA 45 Gan B Agropiro, PSA 45 Gan CN (sin lote claro en el Plan, decisión del cliente 2026-11-17).",
+ "hist": {
+  "p": [
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #1",
+    [
+     [
+      "2025-08-09",
+      "inicio",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-08-12",
+      "fin",
+      "Vaca cría",
+      233,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #2",
+    [
+     [
+      "2025-10-16",
+      "inicio",
+      "Vaca cría",
+      142,
+      450
+     ],
+     [
+      "2025-10-16",
+      "inicio",
+      "Orejano",
+      137,
+      60
+     ],
+     [
+      "2025-10-26",
+      "fin",
+      "Vaca cría",
+      142,
+      450
+     ],
+     [
+      "2025-10-26",
+      "fin",
+      "Orejano",
+      137,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #3",
+    [
+     [
+      "2026-01-22",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-01-29",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #4",
+    [
+     [
+      "2026-02-13",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-13",
+      "inicio",
+      "Orejano",
+      212,
+      150
+     ],
+     [
+      "2026-02-17",
+      "fin",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-17",
+      "fin",
+      "Orejano",
+      212,
+      150
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #5",
+    [
+     [
+      "2026-03-23",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-04-02",
+      "tras_s",
+      "Torito 1-2",
+      13,
+      440
+     ],
+     [
+      "2026-04-14",
+      "tras_s",
+      "Torito 1-2",
+      21,
+      440
+     ],
+     [
+      "2026-04-17",
+      "fin",
+      "Torito 1-2",
+      30,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #6",
+    [
+     [
+      "2026-04-22",
+      "inicio",
+      "Torito 1-2",
+      51,
+      440
+     ],
+     [
+      "2026-05-07",
+      "fin",
+      "Torito 1-2",
+      51,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #7",
+    [
+     [
+      "2026-06-24",
+      "inicio",
+      "Vaca cría",
+      153,
+      450
+     ],
+     [
+      "2026-07-03",
+      "fin",
+      "Vaca cría",
+      153,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-06-24",
+      "Sal Proteica",
+      25,
+      90
+     ],
+     [
+      "2026-06-27",
+      "Sal Proteica",
+      50,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #8",
+    [
+     [
+      "2026-07-31",
+      "inicio",
+      "Toro padre",
+      17,
+      750
+     ],
+     [
+      "2026-08-19",
+      "pase_s",
+      "Toro padre",
+      17,
+      750
+     ],
+     [
+      "2026-09-01",
+      "pase_e",
+      "Novillo 1-2",
+      147,
+      316
+     ],
+     [
+      "2026-09-12",
+      "fin",
+      "Novillo 1-2",
+      147,
+      316
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 1 Gan",
+    "Pasturas festuca",
+    "LR1Gan #9",
+    [
+     [
+      "2026-09-28",
+      "inicio",
+      "Vaca cría",
+      141,
+      450
+     ],
+     [
+      "2026-09-28",
+      "inicio",
+      "Orejano",
+      143,
+      70
+     ],
+     [
+      "2026-10-05",
+      "fin",
+      "Vaca cría",
+      141,
+      450
+     ],
+     [
+      "2026-10-05",
+      "fin",
+      "Orejano",
+      143,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #1",
+    [
+     [
+      "2025-08-16",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2025-08-28",
+      "fin",
+      "Toro padre",
+      18,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #2",
+    [
+     [
+      "2025-10-27",
+      "inicio",
+      "Vaca cría",
+      142,
+      450
+     ],
+     [
+      "2025-10-27",
+      "inicio",
+      "Orejano",
+      137,
+      60
+     ],
+     [
+      "2025-10-29",
+      "fin",
+      "Vaca cría",
+      142,
+      450
+     ],
+     [
+      "2025-10-29",
+      "fin",
+      "Orejano",
+      137,
+      60
+     ],
+     [
+      "2025-11-10",
+      "inicio",
+      "Vaq. 1-2",
+      73,
+      316
+     ],
+     [
+      "2025-11-10",
+      "inicio",
+      "Toro padre",
+      1,
+      600
+     ],
+     [
+      "2025-11-26",
+      "fin",
+      "Vaq. 1-2",
+      73,
+      316
+     ],
+     [
+      "2025-11-26",
+      "fin",
+      "Toro padre",
+      1,
+      600
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #3",
+    [
+     [
+      "2026-01-12",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-01-22",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #4",
+    [
+     [
+      "2026-03-21",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-03-23",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #5",
+    [
+     [
+      "2026-04-17",
+      "inicio",
+      "Torito 1-2",
+      51,
+      440
+     ],
+     [
+      "2026-04-22",
+      "fin",
+      "Torito 1-2",
+      51,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #6",
+    [
+     [
+      "2026-10-05",
+      "inicio",
+      "Vaca cría",
+      141,
+      450
+     ],
+     [
+      "2026-10-05",
+      "inicio",
+      "Orejano",
+      143,
+      70
+     ],
+     [
+      "2026-10-07",
+      "fin",
+      "Vaca cría",
+      141,
+      450
+     ],
+     [
+      "2026-10-07",
+      "fin",
+      "Orejano",
+      143,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Agropiro",
+    "Pasturas agropiro",
+    "10Gand AGROPIRO #7",
+    [
+     [
+      "2026-10-29",
+      "inicio",
+      "Vaq. 1-2",
+      52,
+      290
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Alfalfa",
+    "Pasturas degradadas",
+    "LR10Gand A #1",
+    [
+     [
+      "2025-08-13",
+      "inicio",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-08-15",
+      "fin",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2026-02-06",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-06",
+      "inicio",
+      "Orejano",
+      212,
+      150
+     ],
+     [
+      "2026-02-13",
+      "fin",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-13",
+      "fin",
+      "Orejano",
+      212,
+      150
+     ],
+     [
+      "2026-07-16",
+      "inicio",
+      "Toro padre",
+      17,
+      750
+     ],
+     [
+      "2026-07-31",
+      "fin",
+      "Toro padre",
+      17,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Alfalfa",
+    "Pasturas degradadas",
+    "LR10Gand A #4",
+    [
+     [
+      "2025-08-29",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2025-09-09",
+      "fin",
+      "Toro padre",
+      18,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 10 Gan Alfalfa",
+    "Pasturas degradadas",
+    "LR10Gand A #2",
+    [
+     [
+      "2026-10-16",
+      "inicio",
+      "Vaq. 1-2",
+      52,
+      290
+     ],
+     [
+      "2026-10-30",
+      "fin",
+      "Vaq. 1-2",
+      52,
+      290
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 A Gan",
+    "Promociones invierno buenas",
+    "LR 12 GAN A #1",
+    [
+     [
+      "2025-10-21",
+      "inicio",
+      "Torito 1-2",
+      65,
+      400
+     ],
+     [
+      "2025-10-24",
+      "fin",
+      "Torito 1-2",
+      65,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 A Gan",
+    "Promociones invierno buenas",
+    "LR 12 GAN A #2",
+    [
+     [
+      "2025-12-10",
+      "inicio",
+      "Torito 1-2",
+      64,
+      437
+     ],
+     [
+      "2025-12-17",
+      "fin",
+      "Torito 1-2",
+      64,
+      437
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 A Gan",
+    "Promociones invierno buenas",
+    "LR 12 GAN A #3",
+    [
+     [
+      "2025-12-29",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-01-02",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 A Gan",
+    "Promociones invierno buenas",
+    "LR 12 GAN A #4",
+    [
+     [
+      "2026-04-02",
+      "inicio",
+      "Torito 1-2",
+      12,
+      483
+     ],
+     [
+      "2026-04-02",
+      "inicio",
+      "Toro padre",
+      1,
+      750
+     ],
+     [
+      "2026-04-27",
+      "fin",
+      "Torito 1-2",
+      12,
+      483
+     ],
+     [
+      "2026-04-27",
+      "fin",
+      "Toro padre",
+      1,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 A Gan",
+    "Promociones invierno buenas",
+    "LR 12 GAN A #5",
+    [
+     [
+      "2026-05-16",
+      "inicio",
+      "Torito 1-2",
+      34,
+      280
+     ],
+     [
+      "2026-06-26",
+      "fin",
+      "Torito 1-2",
+      34,
+      316
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 A Gan",
+    "Promociones invierno buenas",
+    "LR 12 GAN A #6",
+    [
+     [
+      "2026-08-15",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-08-18",
+      "fin",
+      "Novillo 1-2",
+      147,
+      264
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #1",
+    [
+     [
+      "2025-02-01",
+      "inicio",
+      "Toro padre",
+      25,
+      750
+     ],
+     [
+      "2025-02-28",
+      "pase_s",
+      "Toro padre",
+      4,
+      750
+     ],
+     [
+      "2025-03-05",
+      "fin",
+      "Toro padre",
+      21,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #2",
+    [
+     [
+      "2025-09-11",
+      "inicio",
+      "Toro 2-3",
+      13,
+      550
+     ],
+     [
+      "2025-09-25",
+      "fin",
+      "Toro 2-3",
+      13,
+      550
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #3",
+    [
+     [
+      "2025-10-25",
+      "inicio",
+      "Torito 1-2",
+      65,
+      400
+     ],
+     [
+      "2025-10-27",
+      "mort",
+      "Torito 1-2",
+      1,
+      null
+     ],
+     [
+      "2025-10-29",
+      "fin",
+      "Torito 1-2",
+      64,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #4",
+    [
+     [
+      "2025-12-17",
+      "inicio",
+      "Torito 1-2",
+      64,
+      437
+     ],
+     [
+      "2025-12-29",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #5",
+    [
+     [
+      "2026-03-05",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-03-13",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #6",
+    [
+     [
+      "2026-05-30",
+      "inicio",
+      "Ternero",
+      34,
+      280
+     ],
+     [
+      "2026-05-07",
+      "fin",
+      "Ternero",
+      34,
+      280
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #7",
+    [
+     [
+      "2026-06-27",
+      "inicio",
+      "Torito 1-2",
+      34,
+      316
+     ],
+     [
+      "2026-07-07",
+      "fin",
+      "Torito 1-2",
+      34,
+      316
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #8",
+    [
+     [
+      "2026-08-17",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-08-19",
+      "pase_s",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-08-20",
+      "pase_e",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-08-20",
+      "pase_e",
+      "Orejano",
+      60,
+      40
+     ],
+     [
+      "2026-08-26",
+      "fin",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-08-26",
+      "fin",
+      "Orejano",
+      60,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #9",
+    [
+     [
+      "2026-09-28",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-09-28",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-05",
+      "fin",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-05",
+      "fin",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 B Gan",
+    "Pasturas alfalfa",
+    "LR 12 GAN B #10",
+    [
+     [
+      "2026-10-24",
+      "inicio",
+      "Torito 1-2",
+      34,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 C Gan",
+    "Promociones invierno buenas",
+    "LR12 GAN C #1",
+    [
+     [
+      "2026-08-09",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-08-14",
+      "fin",
+      "Novillo 1-2",
+      147,
+      264
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 12 C Gan",
+    "Promociones invierno buenas",
+    "LR12 GAN C #2",
+    [
+     [
+      "2026-08-26",
+      "inicio",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-08-26",
+      "inicio",
+      "Orejano",
+      60,
+      60
+     ],
+     [
+      "2026-09-01",
+      "fin",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-09-01",
+      "fin",
+      "Orejano",
+      60,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 13 Gan",
+    "Promociones invierno buenas",
+    "LR13Gan #1",
+    [
+     [
+      "2025-08-12",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2025-08-16",
+      "fin",
+      "Toro padre",
+      18,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 13 Gan",
+    "Promociones invierno buenas",
+    "LR13Gan #2",
+    [
+     [
+      "2026-01-02",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-01-05",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 13 Gan",
+    "Promociones invierno buenas",
+    "LR13Gan #3",
+    [
+     [
+      "2026-04-14",
+      "inicio",
+      "Torito 1-2",
+      21,
+      440
+     ],
+     [
+      "2026-04-17",
+      "fin",
+      "Torito 1-2",
+      21,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 13 Gan",
+    "Promociones invierno buenas",
+    "LR13Gan #4",
+    [
+     [
+      "2026-10-05",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-05",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-09",
+      "tras_s",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-09",
+      "tras_s",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-21",
+      "tras_e",
+      "Torito 1-2",
+      34,
+      400
+     ],
+     [
+      "2026-10-24",
+      "fin",
+      "Torito 1-2",
+      34,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 14 agr",
+    "Verdeos de invierno",
+    "LR 14 Agr #1",
+    [
+     [
+      "2026-05-07",
+      "inicio",
+      "Ternero",
+      34,
+      280
+     ],
+     [
+      "2026-05-16",
+      "pase_s",
+      "Ternero",
+      34,
+      280
+     ],
+     [
+      "2026-05-29",
+      "tras_e",
+      "Vaca cría",
+      69,
+      450
+     ],
+     [
+      "2026-06-10",
+      "fin",
+      "Vaca cría",
+      69,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-05-15",
+      "Maíz",
+      1190,
+      85.5
+     ],
+     [
+      "2026-05-15",
+      "Limitador",
+      510,
+      85
+     ],
+     [
+      "2026-06-02",
+      "Sal Proteica",
+      25,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 14 agr",
+    "Verdeos de invierno",
+    "LR 14 Agr #2",
+    [
+     [
+      "2026-07-24",
+      "inicio",
+      "Vaca cría",
+      175,
+      450
+     ],
+     [
+      "2026-07-24",
+      "inicio",
+      "Orejano",
+      175,
+      40
+     ],
+     [
+      "2026-07-28",
+      "fin",
+      "Vaca cría",
+      175,
+      450
+     ],
+     [
+      "2026-07-28",
+      "fin",
+      "Orejano",
+      175,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 14 agr",
+    "Verdeos de invierno",
+    "LR 14 Agr #3",
+    [
+     [
+      "2026-09-01",
+      "inicio",
+      "Vaca cría",
+      111,
+      450
+     ],
+     [
+      "2026-09-01",
+      "inicio",
+      "Orejano",
+      115,
+      40
+     ],
+     [
+      "2026-09-07",
+      "fin",
+      "Vaca cría",
+      111,
+      450
+     ],
+     [
+      "2026-09-07",
+      "fin",
+      "Orejano",
+      115,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 14 agr",
+    "Verdeos de invierno",
+    "LR 14 Agr #4",
+    [
+     [
+      "2026-10-09",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-09",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-13",
+      "fin",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-13",
+      "fin",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 15 agr",
+    "Verdeos de invierno",
+    "Lr15 #1",
+    [
+     [
+      "2026-06-10",
+      "inicio",
+      "Vaca cría",
+      1,
+      450
+     ],
+     [
+      "2026-06-18",
+      "tras_e",
+      "Vaca cría",
+      68,
+      450
+     ],
+     [
+      "2026-06-30",
+      "mort",
+      "Vaca cría",
+      1,
+      null
+     ],
+     [
+      "2026-07-24",
+      "tras_s",
+      "Vaca cría",
+      68,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-06-26",
+      "Sal Proteica",
+      25,
+      90
+     ],
+     [
+      "2026-07-11",
+      "Sal Proteica",
+      25,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 15 agr",
+    "Verdeos de invierno",
+    "Lr15 #2",
+    [
+     [
+      "2026-08-25",
+      "inicio",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-08-25",
+      "inicio",
+      "Orejano",
+      177,
+      40
+     ],
+     [
+      "2026-09-01",
+      "fin",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-09-01",
+      "fin",
+      "Orejano",
+      177,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 15 agr",
+    "Verdeos de invierno",
+    "Lr15 #3",
+    [
+     [
+      "2026-10-13",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-13",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-16",
+      "fin",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-16",
+      "fin",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #1",
+    [
+     [
+      "2025-04-19",
+      "inicio",
+      "Ternera",
+      380,
+      222
+     ],
+     [
+      "2025-05-07",
+      "fin",
+      "Ternera",
+      380,
+      222
+     ]
+    ],
+    [
+     [
+      "2025-04-30",
+      "Maíz",
+      2446.5,
+      85.5
+     ],
+     [
+      "2025-04-30",
+      "Limitador",
+      1048.5,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #2",
+    [
+     [
+      "2025-05-09",
+      "inicio",
+      "Vaq. 1-2",
+      256,
+      450
+     ],
+     [
+      "2025-06-28",
+      "fin",
+      "Vaq. 1-2",
+      256,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #3",
+    [
+     [
+      "2025-09-02",
+      "inicio",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-02",
+      "pase_e",
+      "Orejano",
+      235,
+      60
+     ],
+     [
+      "2025-09-10",
+      "pase_s",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-10",
+      "fin",
+      "Orejano",
+      235,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #4",
+    [
+     [
+      "2025-09-18",
+      "inicio",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-18",
+      "pase_e",
+      "Orejano",
+      235,
+      60
+     ],
+     [
+      "2025-09-30",
+      "pase_s",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-30",
+      "fin",
+      "Orejano",
+      235,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #5",
+    [
+     [
+      "2025-10-29",
+      "inicio",
+      "Vaca cría",
+      139,
+      450
+     ],
+     [
+      "2025-10-29",
+      "pase_e",
+      "Orejano",
+      137,
+      60
+     ],
+     [
+      "2025-11-05",
+      "pase_s",
+      "Vaca cría",
+      139,
+      450
+     ],
+     [
+      "2025-11-05",
+      "fin",
+      "Orejano",
+      137,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #6",
+    [
+     [
+      "2025-11-10",
+      "inicio",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-11-10",
+      "pase_e",
+      "Orejano",
+      231,
+      60
+     ],
+     [
+      "2025-11-21",
+      "pase_s",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-11-21",
+      "fin",
+      "Orejano",
+      231,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #7",
+    [
+     [
+      "2025-12-05",
+      "inicio",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-12-05",
+      "pase_e",
+      "Orejano",
+      231,
+      60
+     ],
+     [
+      "2025-12-19",
+      "pase_s",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-12-19",
+      "fin",
+      "Orejano",
+      231,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #8",
+    [
+     [
+      "2026-01-24",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-24",
+      "pase_e",
+      "Orejano",
+      275,
+      120
+     ],
+     [
+      "2026-02-03",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-03",
+      "fin",
+      "Orejano",
+      275,
+      120
+     ]
+    ],
+    [
+     [
+      "2026-01-27",
+      "Avena",
+      1481,
+      86
+     ],
+     [
+      "2026-01-30",
+      "Avena",
+      1487,
+      86
+     ]
+    ]
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #9",
+    [
+     [
+      "2026-02-19",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-19",
+      "pase_e",
+      "Orejano",
+      212,
+      150
+     ],
+     [
+      "2026-02-23",
+      "pase_s",
+      "Orejano",
+      212,
+      150
+     ],
+     [
+      "2026-03-06",
+      "fin",
+      "Vaca cría",
+      284,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #10",
+    [
+     [
+      "2026-04-03",
+      "inicio",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-04-27",
+      "fin",
+      "Vaca cría",
+      206,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #11",
+    [
+     [
+      "2026-06-08",
+      "inicio",
+      "Vaca cría",
+      153,
+      450
+     ],
+     [
+      "2026-06-24",
+      "fin",
+      "Vaca cría",
+      153,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-06-08",
+      "Sal Proteica",
+      75,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #12",
+    [
+     [
+      "2026-07-27",
+      "inicio",
+      "Vaca cría",
+      153,
+      450
+     ],
+     [
+      "2026-08-04",
+      "tras_s",
+      "Vaca cría",
+      45,
+      450
+     ],
+     [
+      "2026-08-04",
+      "pase_e",
+      "Orejano",
+      108,
+      40
+     ],
+     [
+      "2026-08-21",
+      "tras_s",
+      "Vaca cría",
+      2,
+      450
+     ],
+     [
+      "2026-08-21",
+      "tras_s",
+      "Orejano",
+      2,
+      40
+     ],
+     [
+      "2026-08-21",
+      "fin",
+      "Vaca cría",
+      106,
+      450
+     ],
+     [
+      "2026-08-21",
+      "fin",
+      "Orejano",
+      106,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 21",
+    "Pasturas alfalfa",
+    "LR21 #13",
+    [
+     [
+      "2026-10-16",
+      "inicio",
+      "Vaca cría",
+      141,
+      450
+     ],
+     [
+      "2026-10-16",
+      "inicio",
+      "Orejano",
+      143,
+      70
+     ]
+    ],
+    [
+     [
+      "2026-10-21",
+      "Sal Proteica",
+      50,
+      90
+     ],
+     [
+      "2026-10-31",
+      "Sal Proteica",
+      50,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #1",
+    [
+     [
+      "2025-05-07",
+      "inicio",
+      "Ternera",
+      380,
+      222
+     ],
+     [
+      "2025-06-10",
+      "fin",
+      "Ternera",
+      380,
+      234
+     ],
+     [
+      "2026-04-30",
+      "inicio",
+      "Ternera",
+      333,
+      240
+     ],
+     [
+      "2026-05-05",
+      "mort",
+      "Ternera",
+      1,
+      null
+     ],
+     [
+      "2026-06-16",
+      "fin",
+      "Ternera",
+      332,
+      240
+     ]
+    ],
+    [
+     [
+      "2025-05-14",
+      "Maíz",
+      1479,
+      85.5
+     ],
+     [
+      "2025-05-14",
+      "Limitador",
+      634,
+      85
+     ],
+     [
+      "2025-05-23",
+      "Maíz",
+      1820,
+      85.5
+     ],
+     [
+      "2025-05-23",
+      "Limitador",
+      780,
+      85
+     ],
+     [
+      "2025-05-31",
+      "Maíz",
+      1612,
+      85.5
+     ],
+     [
+      "2025-05-31",
+      "Limitador",
+      691,
+      85
+     ],
+     [
+      "2026-04-30",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-04-30",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-05-10",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-10",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-05-16",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-16",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-05-22",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-22",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-05-28",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-28",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-06-05",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-06-05",
+      "Limitador",
+      1020,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #2",
+    [
+     [
+      "2025-06-28",
+      "inicio",
+      "Vaca cría",
+      161,
+      450
+     ],
+     [
+      "2025-08-08",
+      "pase_e",
+      "Vaca cría",
+      72,
+      450
+     ],
+     [
+      "2025-08-09",
+      "fin",
+      "Vaca cría",
+      233,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-06-11",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-06-11",
+      "Limitador",
+      1020,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #3",
+    [
+     [
+      "2025-09-10",
+      "inicio",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-10",
+      "pase_e",
+      "Orejano",
+      235,
+      60
+     ],
+     [
+      "2025-09-18",
+      "pase_s",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-18",
+      "fin",
+      "Orejano",
+      235,
+      60
+     ],
+     [
+      "2026-07-01",
+      "inicio",
+      "Vaca cría",
+      110,
+      450
+     ],
+     [
+      "2026-07-01",
+      "inicio",
+      "Orejano",
+      110,
+      40
+     ],
+     [
+      "2026-07-08",
+      "fin",
+      "Vaca cría",
+      110,
+      450
+     ],
+     [
+      "2026-07-08",
+      "fin",
+      "Orejano",
+      110,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #4",
+    [
+     [
+      "2025-10-01",
+      "inicio",
+      "Vaca cría",
+      102,
+      450
+     ],
+     [
+      "2025-10-01",
+      "pase_e",
+      "Orejano",
+      94,
+      60
+     ],
+     [
+      "2025-11-05",
+      "pase_e",
+      "Vaca cría",
+      139,
+      450
+     ],
+     [
+      "2025-11-05",
+      "pase_e",
+      "Orejano",
+      137,
+      60
+     ],
+     [
+      "2025-11-10",
+      "pase_s",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-11-10",
+      "fin",
+      "Orejano",
+      231,
+      60
+     ],
+     [
+      "2026-08-06",
+      "inicio",
+      "Vaca cría",
+      42,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #5",
+    [
+     [
+      "2025-11-22",
+      "inicio",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-11-22",
+      "pase_e",
+      "Orejano",
+      231,
+      60
+     ],
+     [
+      "2025-12-05",
+      "pase_s",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-12-05",
+      "fin",
+      "Orejano",
+      231,
+      60
+     ],
+     [
+      "2026-08-06",
+      "inicio",
+      "Orejano",
+      36,
+      40
+     ],
+     [
+      "2026-08-13",
+      "inicio",
+      "Vaca cría",
+      48,
+      450
+     ],
+     [
+      "2026-08-13",
+      "inicio",
+      "Orejano",
+      47,
+      40
+     ],
+     [
+      "2026-09-15",
+      "pase_s",
+      "Vaca cría",
+      90,
+      450
+     ],
+     [
+      "2026-09-15",
+      "pase_s",
+      "Orejano",
+      83,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #6",
+    [
+     [
+      "2025-12-19",
+      "inicio",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-12-19",
+      "pase_e",
+      "Orejano",
+      231,
+      60
+     ],
+     [
+      "2025-12-28",
+      "pase_s",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-12-28",
+      "fin",
+      "Orejano",
+      231,
+      120
+     ]
+    ],
+    [
+     [
+      "2025-12-18",
+      "Avena",
+      450,
+      86
+     ]
+    ]
+   ],
+   [
+    "LR 22 A",
+    "Verdeos de invierno",
+    "LR22 #7",
+    [
+     [
+      "2026-01-17",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-17",
+      "pase_e",
+      "Orejano",
+      275,
+      120
+     ],
+     [
+      "2026-01-24",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-24",
+      "fin",
+      "Orejano",
+      275,
+      120
+     ]
+    ],
+    [
+     [
+      "2026-01-17",
+      "Avena",
+      1442,
+      86
+     ],
+     [
+      "2026-01-22",
+      "Avena",
+      1252,
+      86
+     ]
+    ]
+   ],
+   [
+    "LR 26 BIS GAN",
+    "Verdeos de invierno",
+    "LR 26 BIS #1",
+    [
+     [
+      "2026-05-24",
+      "inicio",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-05-28",
+      "tras_s",
+      "Vaca cría",
+      53,
+      450
+     ],
+     [
+      "2026-06-08",
+      "fin",
+      "Vaca cría",
+      153,
+      450
+     ],
+     [
+      "2026-08-06",
+      "inicio",
+      "Vaca cría",
+      19,
+      450
+     ],
+     [
+      "2026-08-06",
+      "inicio",
+      "Orejano",
+      5,
+      30
+     ],
+     [
+      "2026-08-16",
+      "pase_s",
+      "Vaca cría",
+      19,
+      450
+     ],
+     [
+      "2026-08-16",
+      "pase_s",
+      "Orejano",
+      5,
+      30
+     ]
+    ],
+    [
+     [
+      "2026-06-02",
+      "Sal Proteica",
+      75,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 26 Bis",
+    "Verdeos de invierno",
+    "LR26Bis #1",
+    [
+     [
+      "2025-05-22",
+      "inicio",
+      "Ternero",
+      254,
+      254
+     ],
+     [
+      "2025-06-10",
+      "fin",
+      "Ternero",
+      254,
+      254
+     ]
+    ],
+    [
+     [
+      "2025-05-23",
+      "Maíz",
+      481,
+      85.5
+     ],
+     [
+      "2025-05-23",
+      "Limitador",
+      206,
+      85
+     ],
+     [
+      "2025-05-31",
+      "Maíz",
+      1852,
+      85.5
+     ],
+     [
+      "2025-05-31",
+      "Limitador",
+      794,
+      85
+     ],
+     [
+      "2025-06-06",
+      "Maíz",
+      1948,
+      85.5
+     ],
+     [
+      "2025-06-06",
+      "Limitador",
+      835,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 26 Bis",
+    "Verdeos de invierno",
+    "LR26Bis #2",
+    [
+     [
+      "2025-06-10",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-06-20",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    [
+     [
+      "2025-06-11",
+      "Maíz",
+      1665,
+      85.5
+     ],
+     [
+      "2025-06-11",
+      "Limitador",
+      714,
+      85
+     ],
+     [
+      "2025-06-14",
+      "Maíz",
+      1018,
+      85.5
+     ],
+     [
+      "2025-06-14",
+      "Limitador",
+      437,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 26 Bis",
+    "Verdeos de invierno",
+    "LR26Bis #3",
+    [
+     [
+      "2025-07-05",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-07-10",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    [
+     [
+      "2025-07-08",
+      "Maíz",
+      700,
+      85.5
+     ],
+     [
+      "2025-07-08",
+      "Limitador",
+      300,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 26 Bis",
+    "Verdeos de invierno",
+    "LR26Bis #4",
+    [
+     [
+      "2025-07-28",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-08-12",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    [
+     [
+      "2025-07-28",
+      "Maíz",
+      734,
+      85.5
+     ],
+     [
+      "2025-07-28",
+      "Limitador",
+      314,
+      85
+     ],
+     [
+      "2025-08-04",
+      "Maíz",
+      1045,
+      85.5
+     ],
+     [
+      "2025-08-04",
+      "Limitador",
+      448,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 26 Bis",
+    "Verdeos de invierno",
+    "LR26Bis #5",
+    [
+     [
+      "2025-09-18",
+      "inicio",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2025-09-18",
+      "pase_e",
+      "Orejano",
+      43,
+      60
+     ],
+     [
+      "2025-10-23",
+      "mort",
+      "Vaca cría",
+      1,
+      null
+     ],
+     [
+      "2025-10-23",
+      "pase_s",
+      "Vaca cría",
+      42,
+      450
+     ],
+     [
+      "2025-10-23",
+      "fin",
+      "Orejano",
+      43,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 26 Gan",
+    "Pasturas alfalfa",
+    "LR26G #1",
+    [
+     [
+      "2025-11-29",
+      "inicio",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2025-11-29",
+      "inicio",
+      "Orejano",
+      44,
+      60
+     ],
+     [
+      "2025-12-08",
+      "fin",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2025-12-08",
+      "fin",
+      "Orejano",
+      44,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 26 N gan",
+    "Verdeos de invierno",
+    "LR 26 NORTE #1",
+    [
+     [
+      "2026-05-09",
+      "inicio",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-05-21",
+      "fin",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-07-29",
+      "inicio",
+      "Toro 2-3",
+      22,
+      560
+     ],
+     [
+      "2026-09-04",
+      "fin",
+      "Toro 2-3",
+      22,
+      700
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 26 S gan",
+    "Verdeos de invierno",
+    "LR 26 SUR #1",
+    [
+     [
+      "2026-05-21",
+      "inicio",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-05-24",
+      "fin",
+      "Vaca cría",
+      206,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 26 S gan",
+    "Verdeos de invierno",
+    "LR 26 SUR #2",
+    [
+     [
+      "2026-07-27",
+      "inicio",
+      "Vaca cría",
+      29,
+      450
+     ],
+     [
+      "2026-07-27",
+      "inicio",
+      "Orejano",
+      29,
+      40
+     ],
+     [
+      "2026-08-03",
+      "pase_e",
+      "Vaca cría",
+      19,
+      450
+     ],
+     [
+      "2026-08-03",
+      "pase_e",
+      "Orejano",
+      8,
+      40
+     ],
+     [
+      "2026-08-12",
+      "pase_s",
+      "Vaca cría",
+      48,
+      450
+     ],
+     [
+      "2026-08-12",
+      "pase_s",
+      "Orejano",
+      37,
+      40
+     ],
+     [
+      "2026-08-22",
+      "pase_e",
+      "Toro padre",
+      16,
+      750
+     ],
+     [
+      "2026-09-04",
+      "fin",
+      "Toro padre",
+      16,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #1",
+    [
+     [
+      "2025-10-23",
+      "inicio",
+      "Vaca cría",
+      42,
+      450
+     ],
+     [
+      "2025-10-23",
+      "pase_e",
+      "Orejano",
+      43,
+      60
+     ],
+     [
+      "2025-11-05",
+      "pase_e",
+      "Vaca cría",
+      1,
+      450
+     ],
+     [
+      "2025-11-05",
+      "pase_e",
+      "Orejano",
+      1,
+      60
+     ],
+     [
+      "2025-11-29",
+      "pase_s",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2025-11-29",
+      "fin",
+      "Orejano",
+      44,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #2",
+    [
+     [
+      "2025-12-08",
+      "inicio",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2025-12-08",
+      "pase_e",
+      "Orejano",
+      44,
+      60
+     ],
+     [
+      "2025-12-28",
+      "pase_e",
+      "Vaca cría",
+      241,
+      450
+     ],
+     [
+      "2025-12-28",
+      "pase_e",
+      "Orejano",
+      231,
+      120
+     ],
+     [
+      "2025-12-31",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2025-12-31",
+      "fin",
+      "Orejano",
+      275,
+      120
+     ]
+    ],
+    [
+     [
+      "2025-12-19",
+      "Avena",
+      224,
+      86
+     ]
+    ]
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #3",
+    [
+     [
+      "2026-02-03",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-03",
+      "pase_e",
+      "Orejano",
+      275,
+      120
+     ],
+     [
+      "2026-02-05",
+      "pase_s",
+      "Orejano",
+      63,
+      175
+     ],
+     [
+      "2026-02-06",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-02-06",
+      "fin",
+      "Orejano",
+      212,
+      150
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #4",
+    [
+     [
+      "2026-03-17",
+      "inicio",
+      "Vaca cría",
+      262,
+      450
+     ],
+     [
+      "2026-03-25",
+      "fin",
+      "Vaca cría",
+      262,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #5",
+    [
+     [
+      "2026-04-30",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      245
+     ],
+     [
+      "2026-05-18",
+      "fin",
+      "Novillo 1-2",
+      147,
+      245
+     ]
+    ],
+    [
+     [
+      "2026-04-30",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-04-30",
+      "Controlmix",
+      1020,
+      70
+     ],
+     [
+      "2026-05-06",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-06",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-05-16",
+      "Maíz",
+      700,
+      85.5
+     ],
+     [
+      "2026-05-16",
+      "Limitador",
+      300,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #6",
+    [
+     [
+      "2026-06-12",
+      "inicio",
+      "Vaca cría",
+      110,
+      450
+     ],
+     [
+      "2026-06-12",
+      "inicio",
+      "Orejano",
+      110,
+      40
+     ],
+     [
+      "2026-07-01",
+      "fin",
+      "Vaca cría",
+      110,
+      450
+     ],
+     [
+      "2026-07-01",
+      "fin",
+      "Orejano",
+      110,
+      40
+     ]
+    ],
+    [
+     [
+      "2026-06-27",
+      "Sal Proteica",
+      25,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #7",
+    [
+     [
+      "2026-07-31",
+      "inicio",
+      "Vaca cría",
+      68,
+      450
+     ],
+     [
+      "2026-08-01",
+      "pase_s",
+      "Vaca cría",
+      21,
+      450
+     ],
+     [
+      "2026-08-03",
+      "pase_e",
+      "Vaca cría",
+      18,
+      450
+     ],
+     [
+      "2026-08-03",
+      "inicio",
+      "Orejano",
+      65,
+      40
+     ],
+     [
+      "2026-08-20",
+      "pase_s",
+      "Vaca cría",
+      5,
+      450
+     ],
+     [
+      "2026-08-20",
+      "pase_s",
+      "Orejano",
+      5,
+      40
+     ],
+     [
+      "2026-08-20",
+      "fin",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-08-20",
+      "fin",
+      "Orejano",
+      60,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #8",
+    [
+     [
+      "2026-09-01",
+      "inicio",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-09-01",
+      "inicio",
+      "Orejano",
+      60,
+      60
+     ],
+     [
+      "2026-09-05",
+      "pase_s",
+      "Vaca cría",
+      60,
+      450
+     ],
+     [
+      "2026-09-05",
+      "pase_s",
+      "Orejano",
+      60,
+      60
+     ],
+     [
+      "2026-09-07",
+      "pase_e",
+      "Vaca cría",
+      47,
+      450
+     ],
+     [
+      "2026-09-07",
+      "pase_e",
+      "Orejano",
+      47,
+      60
+     ],
+     [
+      "2026-09-25",
+      "fin",
+      "Vaca cría",
+      47,
+      450
+     ],
+     [
+      "2026-09-25",
+      "fin",
+      "Orejano",
+      47,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 gan",
+    "Pasturas alfalfa",
+    "27gand #9",
+    [
+     [
+      "2026-10-01",
+      "inicio",
+      "Vaq. 1-2",
+      30,
+      280
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 29N Y LR 28",
+    "Rastrojos de maíz",
+    "LR 28 Y LR 29 N #1",
+    [
+     [
+      "2025-04-11",
+      "inicio",
+      "Vaca cría",
+      392,
+      450
+     ],
+     [
+      "2025-04-14",
+      "pase_e",
+      "Vaca cría",
+      52,
+      450
+     ],
+     [
+      "2025-04-18",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-04-11",
+      "Sal Proteica",
+      500,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #1",
+    [
+     [
+      "2025-02-10",
+      "inicio",
+      "Vaca cría",
+      254,
+      450
+     ],
+     [
+      "2025-02-10",
+      "pase_e",
+      "Orejano",
+      251,
+      200
+     ],
+     [
+      "2025-02-26",
+      "pase_s",
+      "Vaca cría",
+      254,
+      450
+     ],
+     [
+      "2025-02-26",
+      "fin",
+      "Orejano",
+      251,
+      200
+     ]
+    ],
+    [
+     [
+      "2025-04-30",
+      "Maíz",
+      642.6,
+      85.5
+     ],
+     [
+      "2025-04-30",
+      "Limitador",
+      275,
+      85
+     ],
+     [
+      "2025-05-05",
+      "Maíz",
+      733,
+      85.5
+     ],
+     [
+      "2025-05-05",
+      "Limitador",
+      353,
+      85
+     ],
+     [
+      "2025-05-07",
+      "Maíz",
+      1169,
+      85.5
+     ],
+     [
+      "2025-05-07",
+      "Limitador",
+      500,
+      85
+     ],
+     [
+      "2025-05-10",
+      "Maíz",
+      1501,
+      85.5
+     ],
+     [
+      "2025-05-10",
+      "Limitador",
+      643,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #2",
+    [
+     [
+      "2025-04-23",
+      "inicio",
+      "Ternero",
+      254,
+      254
+     ],
+     [
+      "2025-05-22",
+      "fin",
+      "Ternero",
+      254,
+      254
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #3",
+    [
+     [
+      "2025-06-05",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-06-10",
+      "fin",
+      "Torito 1-2",
+      65,
+      289
+     ]
+    ],
+    [
+     [
+      "2025-06-06",
+      "Maíz",
+      605,
+      85.5
+     ],
+     [
+      "2025-06-06",
+      "Limitador",
+      259,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #4",
+    [
+     [
+      "2025-06-29",
+      "inicio",
+      "Vaca cría",
+      442,
+      450
+     ],
+     [
+      "2025-07-03",
+      "fin",
+      "Vaca cría",
+      442,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #5",
+    [
+     [
+      "2025-08-29",
+      "inicio",
+      "Vaq. 1-2",
+      73,
+      260
+     ],
+     [
+      "2025-11-08",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      325
+     ],
+     [
+      "2025-11-08",
+      "fin",
+      "Vaq. 1-2",
+      73,
+      316
+     ],
+     [
+      "2025-11-17",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      325
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #6",
+    [
+     [
+      "2026-01-03",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-03",
+      "pase_e",
+      "Orejano",
+      275,
+      120
+     ],
+     [
+      "2026-01-17",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-17",
+      "fin",
+      "Orejano",
+      275,
+      120
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #7",
+    [
+     [
+      "2026-02-06",
+      "inicio",
+      "Torito 1-2",
+      64,
+      440
+     ],
+     [
+      "2026-03-04",
+      "fin",
+      "Torito 1-2",
+      64,
+      440
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #8",
+    [
+     [
+      "2026-03-30",
+      "inicio",
+      "Vaca cría",
+      262,
+      450
+     ],
+     [
+      "2026-04-03",
+      "fin",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-04-08",
+      "fin",
+      "Vaca cría",
+      26,
+      450
+     ],
+     [
+      "2026-04-08",
+      "fin",
+      "Vaca cría",
+      30,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #9",
+    [
+     [
+      "2026-05-07",
+      "inicio",
+      "Torito 1-2",
+      51,
+      440
+     ],
+     [
+      "2026-05-18",
+      "pase_s",
+      "Torito 1-2",
+      51,
+      440
+     ],
+     [
+      "2026-05-18",
+      "pase_e",
+      "Novillo 1-2",
+      147,
+      245
+     ],
+     [
+      "2026-06-06",
+      "fin",
+      "Novillo 1-2",
+      147,
+      245
+     ]
+    ],
+    [
+     [
+      "2026-05-28",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-28",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-05-18",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-05-18",
+      "Limitador",
+      1020,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #10",
+    [
+     [
+      "2026-06-19",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      245
+     ],
+     [
+      "2026-06-26",
+      "tras_s",
+      "Novillo 1-2",
+      147,
+      245
+     ],
+     [
+      "2026-06-28",
+      "tras_e",
+      "Ternera",
+      332,
+      254
+     ],
+     [
+      "2026-07-06",
+      "fin",
+      "Ternera",
+      332,
+      254
+     ]
+    ],
+    [
+     [
+      "2026-06-19",
+      "Maíz",
+      2380,
+      85.5
+     ],
+     [
+      "2026-06-19",
+      "Limitador",
+      1020,
+      85
+     ],
+     [
+      "2026-06-30",
+      "Maíz",
+      2480,
+      85.5
+     ],
+     [
+      "2026-06-30",
+      "Limitador",
+      1062,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #11",
+    [
+     [
+      "2026-07-27",
+      "inicio",
+      "Vaq. 1-2",
+      331,
+      260
+     ],
+     [
+      "2026-08-01",
+      "fin",
+      "Vaq. 1-2",
+      331,
+      260
+     ]
+    ],
+    [
+     [
+      "2026-07-28",
+      "Maíz",
+      2800,
+      85.5
+     ],
+     [
+      "2026-07-28",
+      "Limitador",
+      1200,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #12",
+    [
+     [
+      "2026-08-24",
+      "inicio",
+      "Vaq. 1-2",
+      331,
+      270
+     ],
+     [
+      "2026-08-31",
+      "tras_s",
+      "Vaq. 1-2",
+      92,
+      285
+     ],
+     [
+      "2026-09-03",
+      "fin",
+      "Vaq. 1-2",
+      239,
+      285
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #13",
+    [
+     [
+      "2026-09-09",
+      "inicio",
+      "Vaq. 1-2",
+      53,
+      330
+     ],
+     [
+      "2026-10-29",
+      "fin",
+      "Vaq. 1-2",
+      53,
+      330
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 3 Gan",
+    "Pasturas alfalfa",
+    "LR 3 Gand #14",
+    [
+     [
+      "2026-10-30",
+      "inicio",
+      "Vaq. 1-2",
+      53,
+      348
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #1",
+    [
+     [
+      "2025-07-04",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-07-05",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #2",
+    [
+     [
+      "2025-11-08",
+      "inicio",
+      "Vaq. 1-2",
+      73,
+      316
+     ],
+     [
+      "2025-11-10",
+      "fin",
+      "Vaq. 1-2",
+      73,
+      316
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #3",
+    [
+     [
+      "2025-11-17",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      325
+     ],
+     [
+      "2025-11-19",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      325
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #4",
+    [
+     [
+      "2025-12-31",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2025-12-31",
+      "pase_e",
+      "Orejano",
+      275,
+      120
+     ],
+     [
+      "2026-01-02",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-02",
+      "fin",
+      "Orejano",
+      275,
+      120
+     ]
+    ],
+    [
+     [
+      "2025-12-31",
+      "Avena",
+      1416,
+      86
+     ]
+    ]
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #5",
+    [
+     [
+      "2026-03-25",
+      "inicio",
+      "Vaca cría",
+      262,
+      450
+     ],
+     [
+      "2026-03-27",
+      "fin",
+      "Vaca cría",
+      262,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #6",
+    [
+     [
+      "2026-06-13",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      245
+     ],
+     [
+      "2026-06-19",
+      "fin",
+      "Novillo 1-2",
+      147,
+      245
+     ]
+    ],
+    [
+     [
+      "2026-06-16",
+      "Maíz",
+      434,
+      85.5
+     ],
+     [
+      "2026-06-16",
+      "Limitador",
+      186,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #7",
+    [
+     [
+      "2026-09-21",
+      "inicio",
+      "Vaq. 1-2",
+      186,
+      316
+     ],
+     [
+      "2026-09-23",
+      "fin",
+      "Vaq. 1-2",
+      186,
+      316
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Patrón",
+    "Pasturas alfalfa",
+    "7Patron #8",
+    [
+     [
+      "2026-10-16",
+      "inicio",
+      "Vaq. 1-2",
+      186,
+      330
+     ],
+     [
+      "2026-10-18",
+      "fin",
+      "Vaq. 1-2",
+      186,
+      330
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #1",
+    [
+     [
+      "2025-06-20",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-06-23",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    [
+     [
+      "2025-06-20",
+      "Maíz",
+      3166,
+      85.5
+     ],
+     [
+      "2025-06-20",
+      "Limitador",
+      1357,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #2",
+    [
+     [
+      "2025-08-13",
+      "inicio",
+      "Ternera",
+      301,
+      280
+     ],
+     [
+      "2025-08-15",
+      "fin",
+      "Ternera",
+      301,
+      280
+     ]
+    ],
+    [
+     [
+      "2025-08-13",
+      "Maíz",
+      1064,
+      85.5
+     ],
+     [
+      "2025-08-13",
+      "Limitador",
+      519,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #3",
+    [
+     [
+      "2025-09-17",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      292
+     ],
+     [
+      "2025-09-20",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      292
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #4",
+    [
+     [
+      "2025-10-15",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      300
+     ],
+     [
+      "2025-10-19",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      300
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #5",
+    [
+     [
+      "2025-11-20",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      325
+     ],
+     [
+      "2025-11-22",
+      "pase_s",
+      "Vaq. 1-2",
+      222,
+      325
+     ],
+     [
+      "2025-12-03",
+      "pase_e",
+      "Torito 1-2",
+      64,
+      437
+     ],
+     [
+      "2025-12-10",
+      "fin",
+      "Torito 1-2",
+      64,
+      437
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #6",
+    [
+     [
+      "2026-01-02",
+      "inicio",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-02",
+      "pase_e",
+      "Orejano",
+      275,
+      120
+     ],
+     [
+      "2026-01-03",
+      "pase_s",
+      "Vaca cría",
+      284,
+      450
+     ],
+     [
+      "2026-01-03",
+      "fin",
+      "Orejano",
+      275,
+      120
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #7",
+    [
+     [
+      "2026-06-16",
+      "inicio",
+      "Ternera",
+      332,
+      240
+     ],
+     [
+      "2026-06-18",
+      "fin",
+      "Ternera",
+      332,
+      240
+     ]
+    ],
+    [
+     [
+      "2026-06-16",
+      "Maíz",
+      1050,
+      85.5
+     ],
+     [
+      "2026-06-16",
+      "Limitador",
+      450,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #8",
+    [
+     [
+      "2026-07-15",
+      "inicio",
+      "Vaq. 1-2",
+      331,
+      260
+     ],
+     [
+      "2026-07-17",
+      "fin",
+      "Vaq. 1-2",
+      331,
+      260
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #9",
+    [
+     [
+      "2026-08-08",
+      "inicio",
+      "Vaq. 1-2",
+      331,
+      260
+     ],
+     [
+      "2026-08-10",
+      "fin",
+      "Vaq. 1-2",
+      331,
+      260
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #10",
+    [
+     [
+      "2026-09-03",
+      "inicio",
+      "Vaq. 1-2",
+      239,
+      285
+     ],
+     [
+      "2026-09-05",
+      "fin",
+      "Vaq. 1-2",
+      239,
+      285
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #11",
+    [
+     [
+      "2026-09-23",
+      "inicio",
+      "Vaq. 1-2",
+      186,
+      316
+     ],
+     [
+      "2026-09-26",
+      "fin",
+      "Vaq. 1-2",
+      186,
+      316
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 7 Yeguas",
+    "Pasturas en implantación",
+    "LR7Yeguas #12",
+    [
+     [
+      "2026-10-18",
+      "inicio",
+      "Vaq. 1-2",
+      186,
+      330
+     ],
+     [
+      "2026-10-23",
+      "fin",
+      "Vaq. 1-2",
+      186,
+      347
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 13 agr",
+    "Cultivos de servicio",
+    "LR13Agr #1",
+    [
+     [
+      "2025-07-10",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-07-20",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    [
+     [
+      "2025-07-11",
+      "Maíz",
+      2100,
+      85.5
+     ],
+     [
+      "2025-07-11",
+      "Limitador",
+      900,
+      85
+     ],
+     [
+      "2025-07-16",
+      "Maíz",
+      1092,
+      85.5
+     ],
+     [
+      "2025-07-16",
+      "Limitador",
+      468,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 13 agr",
+    "Cultivos de servicio",
+    "LR13Agr #2",
+    [
+     [
+      "2025-08-27",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      292
+     ],
+     [
+      "2025-09-12",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      292
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 13 agr",
+    "Cultivos de servicio",
+    "LR13Agr #3",
+    [
+     [
+      "2025-10-01",
+      "inicio",
+      "Torito 1-2",
+      65,
+      400
+     ],
+     [
+      "2025-10-20",
+      "fin",
+      "Torito 1-2",
+      65,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 16 agr",
+    "Verdeos de invierno",
+    "LR16AGR #1",
+    [
+     [
+      "2025-06-13",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-06-16",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2026-06-04",
+      "inicio",
+      "Toro 2-3",
+      26,
+      560
+     ],
+     [
+      "2026-07-28",
+      "tras_s",
+      "Toro 2-3",
+      26,
+      560
+     ],
+     [
+      "2026-07-29",
+      "tras_e",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-07-29",
+      "tras_e",
+      "Orejano",
+      177,
+      40
+     ],
+     [
+      "2026-08-16",
+      "fin",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-08-16",
+      "fin",
+      "Orejano",
+      177,
+      40
+     ]
+    ],
+    [
+     [
+      "2025-06-13",
+      "Sal Proteica",
+      155,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 16 agr",
+    "Verdeos de invierno",
+    "LR16AGR #2",
+    [
+     [
+      "2026-09-01",
+      "inicio",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-09-01",
+      "inicio",
+      "Orejano",
+      177,
+      40
+     ],
+     [
+      "2026-09-07",
+      "fin",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-09-07",
+      "fin",
+      "Orejano",
+      177,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 24 gan",
+    "Maíz diferido",
+    "Lr 24 #1",
+    [
+     [
+      "2026-05-01",
+      "inicio",
+      "Vaca cría",
+      206,
+      450
+     ],
+     [
+      "2026-05-09",
+      "fin",
+      "Vaca cría",
+      206,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 29 S agr",
+    "Ratrojos varios",
+    "29SUR #1",
+    [
+     [
+      "2025-07-30",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2025-07-31",
+      "fin",
+      "Vaca cría",
+      231,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 4 agr",
+    "Ratrojos varios",
+    "LR4Agr #1",
+    [
+     [
+      "2025-06-20",
+      "inicio",
+      "Vaca cría",
+      442,
+      450
+     ],
+     [
+      "2025-06-29",
+      "fin",
+      "Vaca cría",
+      442,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 4 agr",
+    "Ratrojos varios",
+    "LR4Agr #2",
+    [
+     [
+      "2026-05-31",
+      "inicio",
+      "Vaca cría",
+      100,
+      400
+     ],
+     [
+      "2026-06-09",
+      "fin",
+      "Vaca cría",
+      100,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 5 agr",
+    "Verdeos de invierno",
+    "LR5Agr #1",
+    [
+     [
+      "2025-06-16",
+      "inicio",
+      "Vaca cría",
+      442,
+      450
+     ],
+     [
+      "2025-06-20",
+      "fin",
+      "Vaca cría",
+      442,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-06-18",
+      "Sal Proteica",
+      300,
+      90
+     ],
+     [
+      "2026-06-16",
+      "Sal Proteica",
+      50,
+      90
+     ],
+     [
+      "2026-06-17",
+      "Sal Proteica",
+      50,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 5 agr",
+    "Verdeos de invierno",
+    "LR5Agr #2",
+    [
+     [
+      "2026-06-16",
+      "pase_e",
+      "Vaca cría",
+      100,
+      450
+     ],
+     [
+      "2026-06-22",
+      "pase_s",
+      "Vaca cría",
+      100,
+      450
+     ],
+     [
+      "2026-08-16",
+      "pase_e",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-08-16",
+      "pase_e",
+      "Orejano",
+      177,
+      40
+     ],
+     [
+      "2026-08-24",
+      "fin",
+      "Vaca cría",
+      179,
+      450
+     ],
+     [
+      "2026-08-24",
+      "fin",
+      "Orejano",
+      177,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 5 agr",
+    "Verdeos de invierno",
+    "LR5Agr #3",
+    [
+     [
+      "2026-09-26",
+      "inicio",
+      "Vaq. 1-2",
+      186,
+      316
+     ],
+     [
+      "2026-10-03",
+      "tras_s",
+      "Vaq. 1-2",
+      186,
+      316
+     ],
+     [
+      "2026-10-16",
+      "tras_e",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-16",
+      "tras_e",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-21",
+      "fin",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-21",
+      "fin",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 6 agr",
+    "Ratrojos varios",
+    "LR6 Agr #1",
+    [
+     [
+      "2025-04-10",
+      "inicio",
+      "Vaq. 1-2",
+      257,
+      450
+     ],
+     [
+      "2025-04-18",
+      "fin",
+      "Vaq. 1-2",
+      257,
+      450
+     ],
+     [
+      "2026-06-10",
+      "inicio",
+      "Vaq. 1-2",
+      100,
+      400
+     ],
+     [
+      "2026-06-16",
+      "fin",
+      "Vaq. 1-2",
+      100,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 6 agr",
+    "Ratrojos varios",
+    "LR6 Agr #2",
+    [
+     [
+      "2026-08-06",
+      "inicio",
+      "Vaq. 1-2",
+      331,
+      260
+     ],
+     [
+      "2026-08-08",
+      "fin",
+      "Vaq. 1-2",
+      331,
+      260
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 8 agr",
+    "Cultivos de servicio",
+    "LR8Agr #1",
+    [
+     [
+      "2025-07-10",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2025-07-30",
+      "fin",
+      "Vaca cría",
+      231,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 8 agr",
+    "Cultivos de servicio",
+    "LR8Agr #2",
+    [
+     [
+      "2025-10-01",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      300
+     ],
+     [
+      "2025-10-14",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      300
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 9 agr",
+    "Cultivos de servicio",
+    "LR9Agr #1",
+    [
+     [
+      "2025-07-03",
+      "inicio",
+      "Vaca cría",
+      442,
+      450
+     ],
+     [
+      "2025-07-09",
+      "fin",
+      "Vaca cría",
+      442,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 9 agr",
+    "Cultivos de servicio",
+    "LR9Agr #2",
+    [
+     [
+      "2025-07-19",
+      "inicio",
+      "Ternera",
+      301,
+      234
+     ],
+     [
+      "2025-07-27",
+      "fin",
+      "Ternera",
+      301,
+      234
+     ]
+    ],
+    [
+     [
+      "2025-07-21",
+      "Maíz",
+      1253,
+      85.5
+     ],
+     [
+      "2025-07-21",
+      "Limitador",
+      537,
+      85
+     ],
+     [
+      "2025-07-24",
+      "Maíz",
+      1670,
+      85.5
+     ],
+     [
+      "2025-07-24",
+      "Limitador",
+      715,
+      85
+     ]
+    ]
+   ],
+   [
+    "LR 9 agr",
+    "Cultivos de servicio",
+    "LR9Agr #3",
+    [
+     [
+      "2025-08-15",
+      "inicio",
+      "Vaca cría",
+      233,
+      450
+     ],
+     [
+      "2025-09-01",
+      "fin",
+      "Vaca cría",
+      233,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "Lr 1 Agr",
+    "Cultivos de servicio",
+    "Lr 1Agr #1",
+    [
+     [
+      "2026-07-03",
+      "inicio",
+      "Vaca cría",
+      153,
+      450
+     ],
+     [
+      "2026-07-27",
+      "fin",
+      "Vaca cría",
+      153,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-07-11",
+      "Sal Proteica",
+      75,
+      90
+     ]
+    ]
+   ],
+   [
+    "LR 17 agr",
+    "Ratrojos varios",
+    "Lr17 #1",
+    [
+     [
+      "2026-06-11",
+      "inicio",
+      "Vaca cría",
+      68,
+      450
+     ],
+     [
+      "2026-06-17",
+      "fin",
+      "Vaca cría",
+      68,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-06-12",
+      "Sal Proteica",
+      50,
+      90
+     ]
+    ]
+   ],
+   [
+    "Lr 18 Agr",
+    "Cultivos de servicio",
+    "Lr18 Agr #1",
+    [
+     [
+      "2026-07-08",
+      "inicio",
+      "Vaca cría",
+      151,
+      450
+     ],
+     [
+      "2026-07-08",
+      "inicio",
+      "Orejano",
+      151,
+      30
+     ],
+     [
+      "2026-07-17",
+      "tras_e",
+      "Vaca cría",
+      24,
+      450
+     ],
+     [
+      "2026-07-17",
+      "tras_e",
+      "Orejano",
+      24,
+      30
+     ],
+     [
+      "2026-07-24",
+      "fin",
+      "Vaca cría",
+      175,
+      450
+     ],
+     [
+      "2026-07-24",
+      "fin",
+      "Orejano",
+      175,
+      30
+     ]
+    ],
+    []
+   ],
+   [
+    "Lr 18 Agr",
+    "Cultivos de servicio",
+    "Lr18 Agr #2",
+    [
+     [
+      "2026-08-20",
+      "inicio",
+      "Vaca cría",
+      106,
+      450
+     ],
+     [
+      "2026-08-20",
+      "inicio",
+      "Orejano",
+      106,
+      40
+     ],
+     [
+      "2026-08-20",
+      "pase_e",
+      "Vaca cría",
+      6,
+      450
+     ],
+     [
+      "2026-08-20",
+      "pase_e",
+      "Orejano",
+      9,
+      40
+     ],
+     [
+      "2026-08-25",
+      "mort",
+      "Vaca cría",
+      1,
+      null
+     ],
+     [
+      "2026-08-31",
+      "fin",
+      "Vaca cría",
+      111,
+      450
+     ],
+     [
+      "2026-08-31",
+      "fin",
+      "Orejano",
+      115,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 27 agr",
+    "Ratrojos varios",
+    "Lr 27 Agr #1",
+    [
+     [
+      "2026-07-24",
+      "inicio",
+      "Vaca cría",
+      68,
+      450
+     ],
+     [
+      "2026-07-30",
+      "fin",
+      "Vaca cría",
+      68,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "LR 2 agr",
+    "Cultivos de servicio",
+    "Lr2Agr #1",
+    [
+     [
+      "2026-08-01",
+      "inicio",
+      "Vaq. 1-2",
+      331,
+      260
+     ],
+     [
+      "2026-08-06",
+      "fin",
+      "Vaq. 1-2",
+      331,
+      260
+     ]
+    ],
+    [
+     [
+      "2026-08-02",
+      "Maíz",
+      2800,
+      85.5
+     ],
+     [
+      "2026-08-02",
+      "Limitador",
+      1200,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 15 Pista agr",
+    "Rastrojos de maíz",
+    "PSA 15 PISTA #1",
+    [
+     [
+      "2026-05-01",
+      "inicio",
+      "Vaq. 1-2",
+      269,
+      400
+     ],
+     [
+      "2026-05-05",
+      "pase_s",
+      "Vaq. 1-2",
+      269,
+      400
+     ],
+     [
+      "2026-05-05",
+      "pase_e",
+      "Vaca cría",
+      310,
+      450
+     ],
+     [
+      "2026-05-09",
+      "fin",
+      "Vaca cría",
+      310,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 30 gan",
+    "Promociones invierno buenas",
+    "PSA 30 Gan #1",
+    [
+     [
+      "2025-10-29",
+      "inicio",
+      "Torito 1-2",
+      64,
+      437
+     ],
+     [
+      "2025-10-31",
+      "fin",
+      "Torito 1-2",
+      64,
+      437
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 30 gan",
+    "Promociones invierno buenas",
+    "PSA 30 Gan #2",
+    [
+     [
+      "2026-03-20",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2026-04-02",
+      "tras_s",
+      "Toro padre",
+      1,
+      750
+     ],
+     [
+      "2026-04-16",
+      "fin",
+      "Toro padre",
+      17,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 30 gan",
+    "Promociones invierno buenas",
+    "PSA 30 Gan #3",
+    [
+     [
+      "2026-07-10",
+      "inicio",
+      "Toro 2-3",
+      13,
+      560
+     ],
+     [
+      "2026-07-24",
+      "fin",
+      "Toro 2-3",
+      13,
+      560
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 30 gan",
+    "Promociones invierno buenas",
+    "PSA 30 Gan #4",
+    [
+     [
+      "2026-08-29",
+      "inicio",
+      "Toro 2-3",
+      10,
+      680
+     ],
+     [
+      "2026-09-08",
+      "fin",
+      "Toro 2-3",
+      10,
+      680
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 30 gan",
+    "Promociones invierno buenas",
+    "PSA 30 Gan #5",
+    [
+     [
+      "2026-10-16",
+      "inicio",
+      "Torito 1-2",
+      34,
+      400
+     ],
+     [
+      "2026-10-21",
+      "fin",
+      "Torito 1-2",
+      34,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "PSA 31GanB #1",
+    [
+     [
+      "2025-02-26",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-03-10",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "PSA 31GanB #2",
+    [
+     [
+      "2025-04-18",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-05-06",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-04-25",
+      "Sal Proteica",
+      480,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 32 A Gan",
+    "Campo natural",
+    "32GandA #1",
+    [
+     [
+      "2025-05-06",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-05-13",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-05-06",
+      "Sal Proteica",
+      600,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 32 A Gan",
+    "Campo natural",
+    "32GandA #2",
+    [
+     [
+      "2025-10-24",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-10-24",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-10-27",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-10-27",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 A Gan",
+    "Campo natural",
+    "32GandA #3",
+    [
+     [
+      "2025-12-16",
+      "inicio",
+      "Vaq. 1-2",
+      293,
+      400
+     ],
+     [
+      "2025-12-21",
+      "fin",
+      "Vaq. 1-2",
+      293,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 A Gan",
+    "Campo natural",
+    "32GandA #4",
+    [
+     [
+      "2026-05-20",
+      "inicio",
+      "Vaca cría",
+      225,
+      450
+     ],
+     [
+      "2026-05-20",
+      "tras_e",
+      "Vaca cría",
+      85,
+      450
+     ],
+     [
+      "2026-05-28",
+      "tras_s",
+      "Vaca cría",
+      16,
+      450
+     ],
+     [
+      "2026-05-30",
+      "fin",
+      "Vaca cría",
+      294,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-05-20",
+      "Sal Proteica",
+      175,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 32 A Gan",
+    "Campo natural",
+    "32GandA #5",
+    [
+     [
+      "2026-08-05",
+      "inicio",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-05",
+      "inicio",
+      "Orejano",
+      219,
+      40
+     ],
+     [
+      "2026-08-12",
+      "fin",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-12",
+      "fin",
+      "Orejano",
+      219,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 A Gan",
+    "Campo natural",
+    "32GandA #6",
+    [
+     [
+      "2026-10-08",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-08",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "32gandB #1",
+    [
+     [
+      "2025-08-26",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-02",
+      "fin",
+      "Vaca cría",
+      359,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-08-27",
+      "Sal Proteica",
+      150,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "32gandB #2",
+    [
+     [
+      "2026-02-17",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-02-17",
+      "pase_e",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-02-23",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-02-23",
+      "fin",
+      "Orejano",
+      306,
+      180
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "32gandB #3",
+    [
+     [
+      "2026-05-30",
+      "inicio",
+      "Vaca cría",
+      294,
+      450
+     ],
+     [
+      "2026-06-09",
+      "fin",
+      "Vaca cría",
+      294,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "32gandB #4",
+    [
+     [
+      "2026-07-24",
+      "inicio",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-07-24",
+      "inicio",
+      "Orejano",
+      219,
+      40
+     ],
+     [
+      "2026-08-05",
+      "fin",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-05",
+      "fin",
+      "Orejano",
+      219,
+      40
+     ]
+    ],
+    [
+     [
+      "2026-07-25",
+      "Sal Proteica",
+      125,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 32 B Gan",
+    "Campo natural",
+    "32gandB #5",
+    [
+     [
+      "2026-09-28",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-09-28",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-03",
+      "pase_s",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-03",
+      "pase_s",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-11",
+      "pase_e",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-11",
+      "pase_e",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-13",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-13",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #1",
+    [
+     [
+      "2025-04-18",
+      "inicio",
+      "Vaq. 1-2",
+      257,
+      450
+     ],
+     [
+      "2025-04-22",
+      "pase_s",
+      "Vaq. 1-2",
+      1,
+      450
+     ],
+     [
+      "2025-05-02",
+      "fin",
+      "Vaq. 1-2",
+      256,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #2",
+    [
+     [
+      "2025-10-19",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-19",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-10-24",
+      "mort",
+      "Vaca cría",
+      1,
+      null
+     ],
+     [
+      "2025-10-24",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-10-24",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #3",
+    [
+     [
+      "2025-11-22",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      325
+     ],
+     [
+      "2025-11-27",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      325
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #4",
+    [
+     [
+      "2025-12-21",
+      "inicio",
+      "Vaq. 1-2",
+      293,
+      400
+     ],
+     [
+      "2025-12-27",
+      "fin",
+      "Vaq. 1-2",
+      293,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #5",
+    [
+     [
+      "2026-03-06",
+      "inicio",
+      "Vaca cría",
+      262,
+      450
+     ],
+     [
+      "2026-03-16",
+      "fin",
+      "Vaca cría",
+      262,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #6",
+    [
+     [
+      "2026-05-17",
+      "inicio",
+      "Vaca cría",
+      85,
+      450
+     ],
+     [
+      "2026-05-20",
+      "fin",
+      "Vaca cría",
+      85,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #7",
+    [
+     [
+      "2026-07-11",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-07-30",
+      "fin",
+      "Novillo 1-2",
+      147,
+      264
+     ]
+    ],
+    [
+     [
+      "2026-07-14",
+      "Maíz",
+      2480,
+      85.5
+     ],
+     [
+      "2026-07-14",
+      "Limitador",
+      1062,
+      85
+     ],
+     [
+      "2026-07-21",
+      "Maíz",
+      1420,
+      85.5
+     ],
+     [
+      "2026-07-21",
+      "Limitador",
+      610,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #8",
+    [
+     [
+      "2026-08-28",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-28",
+      "inicio",
+      "Orejano",
+      232,
+      40
+     ],
+     [
+      "2026-08-31",
+      "fin",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-31",
+      "fin",
+      "Orejano",
+      232,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 A Gan",
+    "Campo natural",
+    "PSA33GanA #9",
+    [
+     [
+      "2026-10-05",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-05",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-08",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-08",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 B Gan",
+    "Campo natural",
+    "33GandB #1",
+    [
+     [
+      "2025-05-02",
+      "inicio",
+      "Vaq. 1-2",
+      256,
+      450
+     ],
+     [
+      "2025-05-09",
+      "fin",
+      "Vaq. 1-2",
+      256,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 B Gan",
+    "Campo natural",
+    "33GandB #2",
+    [
+     [
+      "2025-12-06",
+      "inicio",
+      "Vaq. 1-2",
+      293,
+      323
+     ],
+     [
+      "2025-12-14",
+      "fin",
+      "Vaq. 1-2",
+      293,
+      323
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 B Gan",
+    "Campo natural",
+    "33GandB #3",
+    [
+     [
+      "2026-02-13",
+      "inicio",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-02-13",
+      "pase_e",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-02-17",
+      "pase_s",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-02-17",
+      "fin",
+      "Orejano",
+      306,
+      180
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 B Gan",
+    "Campo natural",
+    "33GandB #4",
+    [
+     [
+      "2026-07-06",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-07-11",
+      "fin",
+      "Novillo 1-2",
+      147,
+      264
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 33 B Gan",
+    "Campo natural",
+    "33GandB #5",
+    [
+     [
+      "2026-10-03",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-03",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-05",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-05",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #1",
+    [
+     [
+      "2025-06-18",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-06-27",
+      "fin",
+      "Torito 1-2",
+      65,
+      289
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #2",
+    [
+     [
+      "2025-09-12",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      292
+     ],
+     [
+      "2025-09-17",
+      "fin",
+      "Vaq. 1-2",
+      222,
+      292
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #3",
+    [
+     [
+      "2025-10-16",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-16",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-10-19",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-19",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #4",
+    [
+     [
+      "2025-11-28",
+      "inicio",
+      "Vaq. 1-2",
+      222,
+      325
+     ],
+     [
+      "2025-11-28",
+      "pase_e",
+      "Vaq. 1-2",
+      73,
+      316
+     ],
+     [
+      "2025-12-06",
+      "fin",
+      "Vaq. 1-2",
+      295,
+      323
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #5",
+    [
+     [
+      "2026-02-10",
+      "inicio",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-02-10",
+      "pase_e",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-02-13",
+      "pase_s",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-02-13",
+      "fin",
+      "Orejano",
+      306,
+      180
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #6",
+    [
+     [
+      "2026-04-02",
+      "inicio",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2026-04-23",
+      "pase_e",
+      "Vaca cría",
+      20,
+      450
+     ],
+     [
+      "2026-05-05",
+      "fin",
+      "Vaca cría",
+      63,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #7",
+    [
+     [
+      "2026-06-26",
+      "inicio",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-07-06",
+      "fin",
+      "Novillo 1-2",
+      147,
+      264
+     ]
+    ],
+    [
+     [
+      "2026-06-26",
+      "Maíz",
+      1515,
+      85.5
+     ],
+     [
+      "2026-06-26",
+      "Limitador",
+      650,
+      85
+     ],
+     [
+      "2026-06-30",
+      "Maíz",
+      1400,
+      85.5
+     ],
+     [
+      "2026-06-30",
+      "Limitador",
+      600,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 34 B Gan",
+    "Pasturas en implantación",
+    "34Gand B #8",
+    [
+     [
+      "2026-10-26",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-26",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-31",
+      "fin",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-31",
+      "fin",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 A Gan",
+    "Pasturas alfalfa",
+    "PSA 34G A #1",
+    [
+     [
+      "2025-11-25",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-25",
+      "inicio",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-27",
+      "fin",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-27",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 A Gan",
+    "Pasturas alfalfa",
+    "PSA 34G A #2",
+    [
+     [
+      "2026-02-10",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2026-02-17",
+      "fin",
+      "Toro padre",
+      18,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 A Gan",
+    "Pasturas alfalfa",
+    "PSA 34G A #3",
+    [
+     [
+      "2026-02-16",
+      "inicio",
+      "Toro padre",
+      17,
+      750
+     ],
+     [
+      "2026-05-12",
+      "fin",
+      "Toro padre",
+      17,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 A Gan",
+    "Pasturas alfalfa",
+    "PSA 34G A #4",
+    [
+     [
+      "2026-06-27",
+      "inicio",
+      "Toro 2-3",
+      13,
+      560
+     ],
+     [
+      "2026-07-10",
+      "fin",
+      "Toro 2-3",
+      13,
+      560
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 A Gan",
+    "Pasturas alfalfa",
+    "PSA 34G A #5",
+    [
+     [
+      "2026-08-12",
+      "inicio",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-12",
+      "inicio",
+      "Orejano",
+      219,
+      40
+     ],
+     [
+      "2026-08-14",
+      "fin",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-14",
+      "fin",
+      "Orejano",
+      219,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 A Gan",
+    "Pasturas alfalfa",
+    "PSA 34G A #6",
+    [
+     [
+      "2026-10-26",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-26",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-28",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-28",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #1",
+    [
+     [
+      "2025-07-16",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-08-04",
+      "fin",
+      "Torito 1-2",
+      65,
+      290
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #2",
+    [
+     [
+      "2025-09-22",
+      "inicio",
+      "Torito 1-2",
+      65,
+      350
+     ],
+     [
+      "2025-09-30",
+      "fin",
+      "Torito 1-2",
+      65,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #3",
+    [
+     [
+      "2025-11-13",
+      "inicio",
+      "Torito 1-2",
+      64,
+      437
+     ],
+     [
+      "2025-12-03",
+      "fin",
+      "Torito 1-2",
+      64,
+      437
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #4",
+    [
+     [
+      "2026-01-08",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2026-02-10",
+      "fin",
+      "Toro padre",
+      18,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #5",
+    [
+     [
+      "2026-07-07",
+      "inicio",
+      "Torito 1-2",
+      34,
+      316
+     ],
+     [
+      "2026-07-24",
+      "tras_s",
+      "Torito 1-2",
+      34,
+      320
+     ],
+     [
+      "2026-07-30",
+      "tras_e",
+      "Novillo 1-2",
+      147,
+      264
+     ],
+     [
+      "2026-08-08",
+      "fin",
+      "Novillo 1-2",
+      147,
+      264
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #6",
+    [
+     [
+      "2026-08-25",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-25",
+      "inicio",
+      "Orejano",
+      232,
+      40
+     ],
+     [
+      "2026-08-27",
+      "fin",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-27",
+      "fin",
+      "Orejano",
+      232,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 A Gan",
+    "Promociones invierno buenas",
+    "PSA35A Gand #7",
+    [
+     [
+      "2026-09-26",
+      "inicio",
+      "Torito 1-2",
+      34,
+      320
+     ],
+     [
+      "2026-10-16",
+      "tras_s",
+      "Torito 1-2",
+      34,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #1",
+    [
+     [
+      "2025-05-13",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-05-14",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2026-02-05",
+      "inicio",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-02-05",
+      "pase_e",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-02-10",
+      "pase_s",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-02-10",
+      "fin",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-05-18",
+      "inicio",
+      "Toro 2-3",
+      51,
+      440
+     ],
+     [
+      "2026-06-01",
+      "pase_s",
+      "Toro 2-3",
+      38,
+      560
+     ],
+     [
+      "2026-06-18",
+      "fin",
+      "Toro 2-3",
+      13,
+      560
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #2",
+    [
+     [
+      "2025-06-10",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-06-17",
+      "fin",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2026-07-24",
+      "inicio",
+      "Toro 2-3",
+      13,
+      560
+     ],
+     [
+      "2026-08-15",
+      "fin",
+      "Toro 2-3",
+      13,
+      560
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #3",
+    [
+     [
+      "2025-07-09",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-07-16",
+      "fin",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2026-08-24",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-24",
+      "inicio",
+      "Orejano",
+      232,
+      40
+     ],
+     [
+      "2026-08-25",
+      "fin",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-25",
+      "fin",
+      "Orejano",
+      232,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #4",
+    [
+     [
+      "2025-08-04",
+      "inicio",
+      "Torito 1-2",
+      65,
+      290
+     ],
+     [
+      "2025-08-15",
+      "fin",
+      "Torito 1-2",
+      65,
+      290
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #5",
+    [
+     [
+      "2025-08-28",
+      "inicio",
+      "Torito 1-2",
+      65,
+      300
+     ],
+     [
+      "2025-09-02",
+      "fin",
+      "Torito 1-2",
+      65,
+      300
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #6",
+    [
+     [
+      "2025-09-13",
+      "inicio",
+      "Torito 1-2",
+      65,
+      300
+     ],
+     [
+      "2025-09-21",
+      "fin",
+      "Torito 1-2",
+      65,
+      300
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 35 B Gan",
+    "Verdeos de invierno",
+    "PSA35 B Gand #7",
+    [
+     [
+      "2025-10-14",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-14",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-10-15",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-15",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #1",
+    [
+     [
+      "2025-06-27",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-07-01",
+      "fin",
+      "Torito 1-2",
+      65,
+      289
+     ]
+    ],
+    [
+     [
+      "2025-06-26",
+      "Maíz",
+      645,
+      85.5
+     ],
+     [
+      "2025-06-26",
+      "Limitador",
+      276,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #2",
+    [
+     [
+      "2025-08-15",
+      "inicio",
+      "Torito 1-2",
+      65,
+      300
+     ],
+     [
+      "2025-08-28",
+      "fin",
+      "Torito 1-2",
+      65,
+      300
+     ]
+    ],
+    [
+     [
+      "2025-08-16",
+      "Maíz",
+      497,
+      85.5
+     ],
+     [
+      "2025-08-16",
+      "Limitador",
+      213,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #3",
+    [
+     [
+      "2025-09-02",
+      "inicio",
+      "Torito 1-2",
+      65,
+      300
+     ],
+     [
+      "2025-09-12",
+      "fin",
+      "Torito 1-2",
+      65,
+      300
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #4",
+    [
+     [
+      "2025-11-01",
+      "inicio",
+      "Torito 1-2",
+      64,
+      437
+     ],
+     [
+      "2025-11-13",
+      "fin",
+      "Torito 1-2",
+      64,
+      437
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #5",
+    [
+     [
+      "2025-12-14",
+      "inicio",
+      "Vaq. 1-2",
+      293,
+      400
+     ],
+     [
+      "2025-12-16",
+      "fin",
+      "Vaq. 1-2",
+      293,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #6",
+    [
+     [
+      "2026-03-02",
+      "inicio",
+      "Toro padre",
+      18,
+      750
+     ],
+     [
+      "2026-03-19",
+      "fin",
+      "Toro padre",
+      18,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #7",
+    [
+     [
+      "2026-05-13",
+      "inicio",
+      "Vaca cría",
+      85,
+      450
+     ],
+     [
+      "2026-05-17",
+      "fin",
+      "Vaca cría",
+      85,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #8",
+    [
+     [
+      "2026-06-18",
+      "inicio",
+      "Toro 2-3",
+      13,
+      560
+     ],
+     [
+      "2026-06-27",
+      "fin",
+      "Toro 2-3",
+      13,
+      560
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #9",
+    [
+     [
+      "2026-08-24",
+      "inicio",
+      "Vaca cría",
+      9,
+      450
+     ],
+     [
+      "2026-08-24",
+      "inicio",
+      "Orejano",
+      9,
+      40
+     ],
+     [
+      "2026-09-01",
+      "tras_e",
+      "Vaca cría",
+      5,
+      450
+     ],
+     [
+      "2026-09-01",
+      "tras_e",
+      "Orejano",
+      5,
+      40
+     ],
+     [
+      "2026-09-14",
+      "pase_s",
+      "Vaca cría",
+      14,
+      450
+     ],
+     [
+      "2026-09-14",
+      "pase_s",
+      "Orejano",
+      14,
+      40
+     ],
+     [
+      "2026-09-17",
+      "pase_e",
+      "Vaca cría",
+      31,
+      450
+     ],
+     [
+      "2026-09-17",
+      "pase_e",
+      "Orejano",
+      32,
+      40
+     ],
+     [
+      "2026-09-18",
+      "fin",
+      "Vaca cría",
+      31,
+      450
+     ],
+     [
+      "2026-09-18",
+      "fin",
+      "Orejano",
+      32,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 36 Gan",
+    "Pasturas festuca",
+    "36Gand #10",
+    [
+     [
+      "2026-10-21",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-21",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ],
+     [
+      "2026-10-26",
+      "fin",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-10-26",
+      "fin",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    [
+     [
+      "2026-10-21",
+      "Sal Proteica",
+      50,
+      90
+     ],
+     [
+      "2026-10-23",
+      "Sal Proteica",
+      50,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #1",
+    [
+     [
+      "2025-08-07",
+      "inicio",
+      "Vaca cría",
+      403,
+      450
+     ],
+     [
+      "2025-08-13",
+      "fin",
+      "Vaca cría",
+      403,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-08-07",
+      "Sal Proteica",
+      100,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #2",
+    [
+     [
+      "2025-10-12",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-12",
+      "inicio",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-10-14",
+      "fin",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-14",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #3",
+    [
+     [
+      "2025-11-23",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-23",
+      "inicio",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-25",
+      "fin",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-25",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #4",
+    [
+     [
+      "2026-01-10",
+      "inicio",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-01-10",
+      "inicio",
+      "Orejano",
+      353,
+      120
+     ],
+     [
+      "2026-01-17",
+      "fin",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-01-17",
+      "fin",
+      "Orejano",
+      353,
+      120
+     ]
+    ],
+    [
+     [
+      "2026-01-10",
+      "Sal Proteica",
+      200,
+      90
+     ],
+     [
+      "2026-01-10",
+      "Avena",
+      1430,
+      86
+     ],
+     [
+      "2026-01-13",
+      "Avena",
+      1758,
+      86
+     ]
+    ]
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #5",
+    [
+     [
+      "2026-03-10",
+      "inicio",
+      "Vaq. 1-2",
+      279,
+      400
+     ],
+     [
+      "2026-03-19",
+      "pase_s",
+      "Vaq. 1-2",
+      8,
+      400
+     ],
+     [
+      "2026-03-19",
+      "fin",
+      "Vaq. 1-2",
+      271,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #6",
+    [
+     [
+      "2026-06-18",
+      "inicio",
+      "Toro padre",
+      17,
+      750
+     ],
+     [
+      "2026-07-15",
+      "fin",
+      "Toro padre",
+      17,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 38 Gan",
+    "Promociones invierno buenas",
+    "PSA38GAN #7",
+    [
+     [
+      "2026-07-23",
+      "inicio",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-07-24",
+      "fin",
+      "Vaca cría",
+      222,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #1",
+    [
+     [
+      "2025-07-09",
+      "inicio",
+      "Vaca cría",
+      210,
+      450
+     ],
+     [
+      "2025-07-15",
+      "fin",
+      "Vaca cría",
+      210,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #2",
+    [
+     [
+      "2025-09-02",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-02",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-09-10",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-10",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    [
+     [
+      "2025-09-02",
+      "Sal Proteica",
+      100,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #3",
+    [
+     [
+      "2025-11-28",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-28",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-12-03",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-03",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #4",
+    [
+     [
+      "2026-01-23",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-01-23",
+      "pase_e",
+      "Orejano",
+      353,
+      120
+     ],
+     [
+      "2026-01-29",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-01-29",
+      "fin",
+      "Orejano",
+      353,
+      120
+     ]
+    ],
+    [
+     [
+      "2026-01-24",
+      "Avena",
+      1460,
+      86
+     ]
+    ]
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #5",
+    [
+     [
+      "2026-02-23",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-02-23",
+      "pase_e",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-02-26",
+      "pase_s",
+      "Orejano",
+      306,
+      180
+     ],
+     [
+      "2026-03-02",
+      "mort",
+      "Vaca cría",
+      1,
+      null
+     ],
+     [
+      "2026-03-02",
+      "fin",
+      "Vaca cría",
+      357,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #6",
+    [
+     [
+      "2026-03-24",
+      "inicio",
+      "Vaca cría",
+      337,
+      450
+     ],
+     [
+      "2026-04-02",
+      "pase_s",
+      "Vaca cría",
+      43,
+      450
+     ],
+     [
+      "2026-04-08",
+      "pase_s",
+      "Vaca cría",
+      24,
+      450
+     ],
+     [
+      "2026-04-08",
+      "fin",
+      "Vaca cría",
+      270,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-03-25",
+      "Sal Proteica",
+      75,
+      90
+     ],
+     [
+      "2026-04-03",
+      "Sal Proteica",
+      200,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #7",
+    [
+     [
+      "2026-07-03",
+      "inicio",
+      "Vaca cría",
+      274,
+      450
+     ],
+     [
+      "2026-07-07",
+      "fin",
+      "Vaca cría",
+      274,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #8",
+    [
+     [
+      "2026-08-17",
+      "inicio",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-17",
+      "inicio",
+      "Orejano",
+      219,
+      40
+     ],
+     [
+      "2026-08-20",
+      "fin",
+      "Vaca cría",
+      222,
+      450
+     ],
+     [
+      "2026-08-20",
+      "fin",
+      "Orejano",
+      219,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 39 Gan",
+    "Campo natural",
+    "PSA39Gand #9",
+    [
+     [
+      "2026-10-17",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-17",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-20",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-20",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 40 Gan",
+    "Campo natural",
+    "PSA40 Gand #1",
+    [
+     [
+      "2025-03-10",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-04-03",
+      "pase_s",
+      "Vaca cría",
+      52,
+      450
+     ],
+     [
+      "2025-04-11",
+      "fin",
+      "Vaca cría",
+      392,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-03-17",
+      "Sal Proteica",
+      975,
+      90
+     ],
+     [
+      "2025-03-29",
+      "Sal Proteica",
+      500,
+      90
+     ],
+     [
+      "2025-04-01",
+      "Sal Proteica",
+      500,
+      90
+     ],
+     [
+      "2025-04-08",
+      "Sal Proteica",
+      300,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 40 Gan",
+    "Campo natural",
+    "PSA40 Gand #2",
+    [
+     [
+      "2025-12-03",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-03",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-12-10",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-10",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 40 Gan",
+    "Campo natural",
+    "PSA40 Gand #3",
+    [
+     [
+      "2026-01-29",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-01-29",
+      "pase_e",
+      "Orejano",
+      353,
+      120
+     ],
+     [
+      "2026-02-04",
+      "pase_s",
+      "Orejano",
+      47,
+      203
+     ],
+     [
+      "2026-02-04",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2026-02-04",
+      "fin",
+      "Orejano",
+      306,
+      180
+     ]
+    ],
+    [
+     [
+      "2026-01-29",
+      "Avena",
+      1496,
+      86
+     ],
+     [
+      "2026-01-31",
+      "Avena",
+      1580,
+      86
+     ]
+    ]
+   ],
+   [
+    "PSA 40 Gan",
+    "Campo natural",
+    "PSA40 Gand #4",
+    [
+     [
+      "2026-08-31",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-31",
+      "inicio",
+      "Orejano",
+      232,
+      40
+     ],
+     [
+      "2026-09-01",
+      "pase_s",
+      "Vaca cría",
+      5,
+      450
+     ],
+     [
+      "2026-09-01",
+      "pase_s",
+      "Orejano",
+      5,
+      40
+     ],
+     [
+      "2026-09-14",
+      "fin",
+      "Vaca cría",
+      226,
+      450
+     ],
+     [
+      "2026-09-14",
+      "fin",
+      "Orejano",
+      227,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 40 Gan",
+    "Campo natural",
+    "PSA40 Gand #5",
+    [
+     [
+      "2026-10-13",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-13",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-17",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-17",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #1",
+    [
+     [
+      "2025-08-13",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-08-22",
+      "fin",
+      "Vaca cría",
+      359,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-08-16",
+      "Sal Proteica",
+      100,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #2",
+    [
+     [
+      "2025-09-19",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-22",
+      "fin",
+      "Vaca cría",
+      359,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #3",
+    [
+     [
+      "2025-12-10",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-10",
+      "inicio",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-12-18",
+      "fin",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-18",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #4",
+    [
+     [
+      "2026-01-19",
+      "inicio",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-01-19",
+      "inicio",
+      "Orejano",
+      353,
+      120
+     ],
+     [
+      "2026-01-23",
+      "fin",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-01-23",
+      "fin",
+      "Orejano",
+      353,
+      120
+     ]
+    ],
+    [
+     [
+      "2026-01-22",
+      "Avena",
+      1514,
+      86
+     ]
+    ]
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #5",
+    [
+     [
+      "2026-04-11",
+      "inicio",
+      "Vaca cría",
+      270,
+      450
+     ],
+     [
+      "2026-04-23",
+      "tras_s",
+      "Vaca cría",
+      20,
+      450
+     ],
+     [
+      "2026-04-23",
+      "fin",
+      "Vaca cría",
+      250,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-04-11",
+      "Sal Proteica",
+      200,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #6",
+    [
+     [
+      "2026-07-07",
+      "inicio",
+      "Vaca cría",
+      274,
+      450
+     ],
+     [
+      "2026-07-11",
+      "fin",
+      "Vaca cría",
+      274,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 41 Gan",
+    "Pasturas agropiro",
+    "41gan #7",
+    [
+     [
+      "2026-10-20",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-20",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-24",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-24",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 42 Gan",
+    "Campo natural",
+    "PSA42Gand #1",
+    [
+     [
+      "2025-07-16",
+      "inicio",
+      "Vaca cría",
+      210,
+      450
+     ],
+     [
+      "2025-07-31",
+      "fin",
+      "Vaca cría",
+      210,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-07-16",
+      "Sal Proteica",
+      100,
+      90
+     ],
+     [
+      "2025-07-25",
+      "Sal Proteica",
+      100,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 42 Gan",
+    "Campo natural",
+    "PSA42Gand #2",
+    [
+     [
+      "2025-09-10",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-10",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-09-13",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-13",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 42 Gan",
+    "Campo natural",
+    "PSA42Gand #3",
+    [
+     [
+      "2025-12-30",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-30",
+      "pase_e",
+      "Orejano",
+      353,
+      120
+     ],
+     [
+      "2025-12-30",
+      "mort",
+      "Vaca cría",
+      1,
+      null
+     ],
+     [
+      "2026-01-10",
+      "pase_s",
+      "Vaca cría",
+      357,
+      450
+     ],
+     [
+      "2026-01-10",
+      "fin",
+      "Orejano",
+      353,
+      120
+     ]
+    ],
+    [
+     [
+      "2025-12-30",
+      "Avena",
+      1692,
+      86
+     ],
+     [
+      "2025-12-30",
+      "Sal Proteica",
+      100,
+      90
+     ],
+     [
+      "2026-01-03",
+      "Avena",
+      1410,
+      86
+     ],
+     [
+      "2026-01-03",
+      "Sal Proteica",
+      200,
+      90
+     ],
+     [
+      "2026-01-07",
+      "Avena",
+      1644,
+      86
+     ]
+    ]
+   ],
+   [
+    "PSA 42 Gan",
+    "Campo natural",
+    "PSA42Gand #4",
+    [
+     [
+      "2026-03-15",
+      "inicio",
+      "Vaca cría",
+      337,
+      450
+     ],
+     [
+      "2026-03-24",
+      "fin",
+      "Vaca cría",
+      337,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 42 Gan",
+    "Campo natural",
+    "PSA42Gand #5",
+    [
+     [
+      "2026-06-23",
+      "inicio",
+      "Vaca cría",
+      274,
+      450
+     ],
+     [
+      "2026-07-03",
+      "fin",
+      "Vaca cría",
+      274,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-06-23",
+      "Sal Proteica",
+      100,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 42 Gan",
+    "Campo natural",
+    "PSA42Gand #6",
+    [
+     [
+      "2026-10-24",
+      "inicio",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-24",
+      "inicio",
+      "Orejano",
+      221,
+      70
+     ],
+     [
+      "2026-10-29",
+      "fin",
+      "Vaca cría",
+      220,
+      450
+     ],
+     [
+      "2026-10-29",
+      "fin",
+      "Orejano",
+      221,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #1",
+    [
+     [
+      "2025-07-02",
+      "inicio",
+      "Torito 1-2",
+      65,
+      289
+     ],
+     [
+      "2025-07-09",
+      "fin",
+      "Torito 1-2",
+      65,
+      289
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #2",
+    [
+     [
+      "2025-07-31",
+      "inicio",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2025-07-31",
+      "pase_e",
+      "Vaca cría",
+      210,
+      450
+     ],
+     [
+      "2025-08-02",
+      "pase_s",
+      "Vaca cría",
+      40,
+      450
+     ],
+     [
+      "2025-08-07",
+      "fin",
+      "Vaca cría",
+      401,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-08-02",
+      "Sal Proteica",
+      100,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #3",
+    [
+     [
+      "2025-09-13",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-16",
+      "fin",
+      "Vaca cría",
+      359,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #4",
+    [
+     [
+      "2025-10-10",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-10",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-10-12",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-12",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #5",
+    [
+     [
+      "2025-11-21",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-21",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-23",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-23",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #6",
+    [
+     [
+      "2025-12-27",
+      "inicio",
+      "Vaq. 1-2",
+      293,
+      400
+     ],
+     [
+      "2025-12-29",
+      "fin",
+      "Vaq. 1-2",
+      293,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #7",
+    [
+     [
+      "2026-05-13",
+      "inicio",
+      "Toro padre",
+      17,
+      750
+     ],
+     [
+      "2026-06-18",
+      "fin",
+      "Toro padre",
+      17,
+      750
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 43 Gan",
+    "Campo natural",
+    "PSA43Gand #8",
+    [
+     [
+      "2026-08-21",
+      "inicio",
+      "Vaca cría",
+      215,
+      450
+     ],
+     [
+      "2026-08-21",
+      "inicio",
+      "Orejano",
+      216,
+      40
+     ],
+     [
+      "2026-08-21",
+      "pase_e",
+      "Vaca cría",
+      16,
+      450
+     ],
+     [
+      "2026-08-21",
+      "pase_e",
+      "Orejano",
+      16,
+      40
+     ],
+     [
+      "2026-08-24",
+      "fin",
+      "Vaca cría",
+      231,
+      450
+     ],
+     [
+      "2026-08-24",
+      "fin",
+      "Orejano",
+      232,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #1",
+    [
+     [
+      "2025-03-03",
+      "inicio",
+      "Vaq. 1-2",
+      260,
+      450
+     ],
+     [
+      "2025-03-15",
+      "pase_s",
+      "Vaq. 1-2",
+      3,
+      450
+     ],
+     [
+      "2025-03-20",
+      "fin",
+      "Vaq. 1-2",
+      257,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #5",
+    [
+     [
+      "2025-06-12",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-06-13",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA44Gand #1",
+    [
+     [
+      "2025-06-12",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-06-13",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #2",
+    [
+     [
+      "2025-08-12",
+      "inicio",
+      "Vaca cría",
+      44,
+      450
+     ],
+     [
+      "2025-09-02",
+      "fin",
+      "Vaca cría",
+      44,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-08-22",
+      "Sal Proteica",
+      25,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #6",
+    [
+     [
+      "2025-11-17",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-17",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-20",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-20",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA44Gand #2",
+    [
+     [
+      "2025-11-17",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-17",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-20",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-20",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #3",
+    [
+     [
+      "2025-12-29",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-29",
+      "pase_e",
+      "Orejano",
+      353,
+      120
+     ],
+     [
+      "2025-12-30",
+      "fin",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-12-30",
+      "pase_s",
+      "Orejano",
+      353,
+      120
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #7",
+    [
+     [
+      "2026-03-11",
+      "inicio",
+      "Vaca cría",
+      337,
+      450
+     ],
+     [
+      "2026-03-14",
+      "fin",
+      "Vaca cría",
+      337,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA44Gand #3",
+    [
+     [
+      "2026-03-11",
+      "inicio",
+      "Vaca cría",
+      337,
+      450
+     ],
+     [
+      "2026-03-14",
+      "fin",
+      "Vaca cría",
+      337,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA 44 Gand #4",
+    [
+     [
+      "2026-04-24",
+      "inicio",
+      "Vaca cría",
+      250,
+      450
+     ],
+     [
+      "2026-04-28",
+      "tras_s",
+      "Vaca cría",
+      250,
+      450
+     ],
+     [
+      "2026-05-09",
+      "tras_e",
+      "Vaca cría",
+      310,
+      450
+     ],
+     [
+      "2026-05-13",
+      "tras_s",
+      "Vaca cría",
+      85,
+      450
+     ],
+     [
+      "2026-05-20",
+      "fin",
+      "Vaca cría",
+      225,
+      450
+     ]
+    ],
+    [
+     [
+      "2026-04-24",
+      "Sal Proteica",
+      100,
+      90
+     ],
+     [
+      "2026-05-11",
+      "Sal Proteica",
+      175,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA44Gand #4",
+    [
+     [
+      "2026-07-18",
+      "inicio",
+      "Vaca cría",
+      274,
+      450
+     ],
+     [
+      "2026-07-22",
+      "tras_s",
+      "Vaca cría",
+      53,
+      450
+     ],
+     [
+      "2026-07-22",
+      "fin",
+      "Vaca cría",
+      221,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 44 Gan",
+    "Campo natural",
+    "PSA44Gand #5",
+    [
+     [
+      "2026-08-15",
+      "inicio",
+      "Vaca cría",
+      52,
+      450
+     ],
+     [
+      "2026-08-15",
+      "inicio",
+      "Orejano",
+      37,
+      40
+     ],
+     [
+      "2026-08-15",
+      "pase_s",
+      "Vaca cría",
+      7,
+      450
+     ],
+     [
+      "2026-08-20",
+      "fin",
+      "Vaca cría",
+      45,
+      450
+     ],
+     [
+      "1900-01-20",
+      "fin",
+      "Orejano",
+      37,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 A Gan",
+    "Campo natural",
+    "PSA 47 Gan A #1",
+    [
+     [
+      "2025-05-14",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-05-24",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-05-22",
+      "Sal Proteica",
+      480,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 47 A Gan",
+    "Campo natural",
+    "PSA 47 Gan A #2",
+    [
+     [
+      "2026-01-02",
+      "inicio",
+      "Vaq. 1-2",
+      294,
+      400
+     ],
+     [
+      "2026-01-02",
+      "venta",
+      "Vaq. 1-2",
+      16,
+      400
+     ],
+     [
+      "2026-01-09",
+      "fin",
+      "Vaq. 1-2",
+      278,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 A Gan",
+    "Campo natural",
+    "PSA 47 Gan A #3",
+    [
+     [
+      "2026-05-10",
+      "inicio",
+      "Vaq. 1-2",
+      269,
+      400
+     ],
+     [
+      "2026-05-12",
+      "fin",
+      "Vaq. 1-2",
+      269,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 A Gan",
+    "Campo natural",
+    "PSA 47 Gan A #4",
+    [
+     [
+      "2026-07-22",
+      "inicio",
+      "Vaca cría",
+      52,
+      450
+     ],
+     [
+      "2026-08-05",
+      "fin",
+      "Vaca cría",
+      52,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 A Gan",
+    "Campo natural",
+    "PSA 47 Gan A #5",
+    [
+     [
+      "2026-10-20",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-20",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-23",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-23",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #1",
+    [
+     [
+      "2025-05-24",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-05-26",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #2",
+    [
+     [
+      "2025-09-16",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-16",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-09-18",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-18",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #3",
+    [
+     [
+      "2025-11-10",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-10",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-13",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-13",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #4",
+    [
+     [
+      "2025-12-29",
+      "inicio",
+      "Vaq. 1-2",
+      294,
+      400
+     ],
+     [
+      "2026-01-02",
+      "fin",
+      "Vaq. 1-2",
+      294,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #5",
+    [
+     [
+      "2026-03-06",
+      "inicio",
+      "Vaca cría",
+      337,
+      450
+     ],
+     [
+      "2026-03-11",
+      "fin",
+      "Vaca cría",
+      337,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #6",
+    [
+     [
+      "2026-04-20",
+      "inicio",
+      "Vaq. 1-2",
+      270,
+      400
+     ],
+     [
+      "2026-04-23",
+      "fin",
+      "Vaq. 1-2",
+      270,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #7",
+    [
+     [
+      "2026-08-05",
+      "inicio",
+      "Vaca cría",
+      52,
+      450
+     ],
+     [
+      "2026-08-05",
+      "inicio",
+      "Orejano",
+      30,
+      40
+     ],
+     [
+      "2026-08-14",
+      "fin",
+      "Vaca cría",
+      52,
+      450
+     ],
+     [
+      "2026-08-14",
+      "fin",
+      "Orejano",
+      30,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #8",
+    [
+     [
+      "2026-09-01",
+      "inicio",
+      "Vaca cría",
+      45,
+      450
+     ],
+     [
+      "2026-09-01",
+      "inicio",
+      "Orejano",
+      43,
+      40
+     ],
+     [
+      "2026-09-14",
+      "fin",
+      "Vaca cría",
+      45,
+      450
+     ],
+     [
+      "2026-09-14",
+      "fin",
+      "Orejano",
+      43,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 47 B Gan",
+    "Pasturas agropiro",
+    "PSA 47Gan B #9",
+    [
+     [
+      "2026-10-23",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-23",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-28",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-28",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #1",
+    [
+     [
+      "2025-06-10",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      245
+     ],
+     [
+      "2025-06-15",
+      "fin",
+      "Novillo 1-2",
+      143,
+      245
+     ]
+    ],
+    [
+     [
+      "2025-06-11",
+      "Maíz",
+      1076,
+      85.5
+     ],
+     [
+      "2025-06-11",
+      "Limitador",
+      461,
+      85
+     ],
+     [
+      "2025-06-17",
+      "Maíz",
+      492,
+      85.5
+     ],
+     [
+      "2025-06-17",
+      "Limitador",
+      211,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #2",
+    [
+     [
+      "2025-08-06",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      260
+     ],
+     [
+      "2025-08-12",
+      "fin",
+      "Novillo 1-2",
+      143,
+      260
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #3",
+    [
+     [
+      "2025-09-22",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      260
+     ],
+     [
+      "2025-09-26",
+      "fin",
+      "Novillo 1-2",
+      143,
+      312
+     ],
+     [
+      "2025-09-27",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-27",
+      "inicio",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-09-29",
+      "fin",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-29",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #4",
+    [
+     [
+      "2026-03-03",
+      "inicio",
+      "Vaq. 1-2",
+      278,
+      400
+     ],
+     [
+      "2026-03-06",
+      "fin",
+      "Vaq. 1-2",
+      278,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #5",
+    [
+     [
+      "2026-04-23",
+      "inicio",
+      "Vaq. 1-2",
+      270,
+      400
+     ],
+     [
+      "2026-04-28",
+      "fin",
+      "Vaq. 1-2",
+      270,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #6",
+    [
+     [
+      "2026-07-24",
+      "inicio",
+      "Torito 1-2",
+      34,
+      320
+     ],
+     [
+      "2026-09-26",
+      "fin",
+      "Torito 1-2",
+      34,
+      320
+     ]
+    ],
+    [
+     [
+      "2026-07-29",
+      "Maíz",
+      1400,
+      85.5
+     ],
+     [
+      "2026-07-29",
+      "Limitador",
+      600,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 49 Gan",
+    "Pasturas festuca",
+    "PSA49Gand #7",
+    [
+     [
+      "2026-10-14",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-14",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-18",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-18",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan 1",
+    "Pasturas festuca",
+    "PSA49Gand1 #1",
+    [
+     [
+      "2025-06-16",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      245
+     ],
+     [
+      "2025-06-19",
+      "fin",
+      "Novillo 1-2",
+      143,
+      245
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan 1",
+    "Pasturas festuca",
+    "PSA49Gand1 #2",
+    [
+     [
+      "2025-09-26",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-26",
+      "pase_e",
+      "Orejano",
+      359,
+      50
+     ],
+     [
+      "2025-09-27",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-27",
+      "fin",
+      "Orejano",
+      359,
+      50
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 49 Gan 1",
+    "Pasturas festuca",
+    "PSA49Gand1 #3",
+    [
+     [
+      "2026-10-19",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-19",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-20",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-20",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #1",
+    [
+     [
+      "2025-08-12",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      260
+     ],
+     [
+      "2025-09-02",
+      "fin",
+      "Novillo 1-2",
+      143,
+      260
+     ]
+    ],
+    [
+     [
+      "2025-08-12",
+      "Maíz",
+      1346,
+      85.5
+     ],
+     [
+      "2025-08-12",
+      "Limitador",
+      576,
+      85
+     ],
+     [
+      "2025-08-22",
+      "Maíz",
+      1442,
+      85.5
+     ],
+     [
+      "2025-08-22",
+      "Limitador",
+      618,
+      85
+     ],
+     [
+      "2025-08-28",
+      "Maíz",
+      1016,
+      85.5
+     ],
+     [
+      "2025-08-28",
+      "Limitador",
+      435,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #2",
+    [
+     [
+      "2025-09-29",
+      "inicio",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-09-29",
+      "pase_e",
+      "Orejano",
+      359,
+      60
+     ],
+     [
+      "2025-10-06",
+      "pase_s",
+      "Vaca cría",
+      359,
+      450
+     ],
+     [
+      "2025-10-06",
+      "fin",
+      "Orejano",
+      359,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #3",
+    [
+     [
+      "2025-11-01",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-01",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-03",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-03",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #4",
+    [
+     [
+      "2026-01-09",
+      "inicio",
+      "Vaq. 1-2",
+      278,
+      400
+     ],
+     [
+      "2026-02-01",
+      "fin",
+      "Vaq. 1-2",
+      278,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #5",
+    [
+     [
+      "2026-03-20",
+      "inicio",
+      "Vaq. 1-2",
+      271,
+      400
+     ],
+     [
+      "2026-04-07",
+      "fin",
+      "Vaq. 1-2",
+      271,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #6",
+    [
+     [
+      "2026-04-28",
+      "inicio",
+      "Vaq. 1-2",
+      270,
+      400
+     ],
+     [
+      "2026-05-01",
+      "tras_s",
+      "Vaq. 1-2",
+      1,
+      400
+     ],
+     [
+      "2026-05-01",
+      "fin",
+      "Vaq. 1-2",
+      269,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #7",
+    [
+     [
+      "2026-06-23",
+      "inicio",
+      "Vaca cría",
+      20,
+      450
+     ],
+     [
+      "2026-07-15",
+      "fin",
+      "Vaca cría",
+      20,
+      450
+     ],
+     [
+      "2026-08-22",
+      "inicio",
+      "Vaca cría",
+      16,
+      450
+     ],
+     [
+      "2026-08-22",
+      "inicio",
+      "Orejano",
+      16,
+      40
+     ],
+     [
+      "2026-08-24",
+      "fin",
+      "Vaca cría",
+      16,
+      450
+     ],
+     [
+      "2026-08-24",
+      "fin",
+      "Orejano",
+      16,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 A Gan",
+    "Campo natural",
+    "PSA50Gand #8",
+    [
+     [
+      "2026-10-10",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-10",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-14",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-14",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 B Gan",
+    "Campo natural",
+    "50Gan B #1",
+    [
+     [
+      "2025-05-26",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-06-05",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 B Gan",
+    "Campo natural",
+    "50Gan B #2",
+    [
+     [
+      "2026-02-01",
+      "inicio",
+      "Vaq. 1-2",
+      278,
+      400
+     ],
+     [
+      "2026-02-02",
+      "fin",
+      "Vaq. 1-2",
+      278,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 50 B Gan",
+    "Campo natural",
+    "50Gan B #3",
+    [
+     [
+      "2026-09-25",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-09-25",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-03",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-03",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #1",
+    [
+     [
+      "2025-06-05",
+      "inicio",
+      "Vaca cría",
+      444,
+      450
+     ],
+     [
+      "2025-06-11",
+      "fin",
+      "Vaca cría",
+      444,
+      450
+     ]
+    ],
+    [
+     [
+      "2025-05-31",
+      "Sal Proteica",
+      60,
+      90
+     ]
+    ]
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #2",
+    [
+     [
+      "2025-09-02",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      260
+     ],
+     [
+      "2025-09-17",
+      "fin",
+      "Novillo 1-2",
+      143,
+      260
+     ]
+    ],
+    [
+     [
+      "2025-09-02",
+      "Maíz",
+      2102,
+      85.5
+     ],
+     [
+      "2025-09-02",
+      "Limitador",
+      901,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #3",
+    [
+     [
+      "2025-11-04",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-04",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-07",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-07",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #4",
+    [
+     [
+      "2026-02-02",
+      "inicio",
+      "Vaq. 1-2",
+      278,
+      400
+     ],
+     [
+      "2026-03-03",
+      "fin",
+      "Vaq. 1-2",
+      278,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #5",
+    [
+     [
+      "2026-04-07",
+      "inicio",
+      "Vaq. 1-2",
+      271,
+      400
+     ],
+     [
+      "2026-04-09",
+      "mort",
+      "Vaq. 1-2",
+      1,
+      null
+     ],
+     [
+      "2026-04-16",
+      "fin",
+      "Vaq. 1-2",
+      270,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #6",
+    [
+     [
+      "2026-07-15",
+      "inicio",
+      "Vaca cría",
+      20,
+      450
+     ],
+     [
+      "2026-08-22",
+      "inicio",
+      "Orejano",
+      16,
+      450
+     ],
+     [
+      "2026-08-22",
+      "pase_s",
+      "Vaca cría",
+      4,
+      450
+     ],
+     [
+      "2026-08-22",
+      "fin",
+      "Vaca cría",
+      16,
+      450
+     ],
+     [
+      "2026-08-22",
+      "fin",
+      "Orejano",
+      16,
+      40
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 51 Gan",
+    "Pasturas agropiro",
+    "PSA51Gan #7",
+    [
+     [
+      "2026-10-03",
+      "inicio",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-03",
+      "inicio",
+      "Orejano",
+      124,
+      70
+     ],
+     [
+      "2026-10-10",
+      "fin",
+      "Vaca cría",
+      124,
+      450
+     ],
+     [
+      "2026-10-10",
+      "fin",
+      "Orejano",
+      124,
+      70
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 52 Gan",
+    "Campo natural",
+    "PSA52Gand #1",
+    [
+     [
+      "2025-07-22",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      245
+     ],
+     [
+      "2025-08-05",
+      "fin",
+      "Novillo 1-2",
+      143,
+      245
+     ]
+    ],
+    [
+     [
+      "2025-07-28",
+      "Maíz",
+      1123,
+      85.5
+     ],
+     [
+      "2025-07-28",
+      "Limitador",
+      480,
+      85
+     ],
+     [
+      "2025-08-02",
+      "Maíz",
+      1796,
+      85.5
+     ],
+     [
+      "2025-08-02",
+      "Limitador",
+      770,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 52 Gan",
+    "Campo natural",
+    "PSA52Gand #2",
+    [
+     [
+      "2025-09-17",
+      "inicio",
+      "Novillo 1-2",
+      143,
+      260
+     ],
+     [
+      "2025-09-22",
+      "fin",
+      "Novillo 1-2",
+      143,
+      260
+     ]
+    ],
+    [
+     [
+      "2025-09-17",
+      "Maíz",
+      1988,
+      85.5
+     ],
+     [
+      "2025-09-17",
+      "Limitador",
+      851,
+      85
+     ]
+    ]
+   ],
+   [
+    "PSA 52 Gan",
+    "Campo natural",
+    "PSA52Gand #3",
+    [
+     [
+      "2025-11-08",
+      "inicio",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-08",
+      "pase_e",
+      "Orejano",
+      354,
+      60
+     ],
+     [
+      "2025-11-10",
+      "pase_s",
+      "Vaca cría",
+      358,
+      450
+     ],
+     [
+      "2025-11-10",
+      "fin",
+      "Orejano",
+      354,
+      60
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 52 Gan",
+    "Campo natural",
+    "PSA52Gand #4",
+    [
+     [
+      "2026-03-06",
+      "inicio",
+      "Vaq. 1-2",
+      278,
+      400
+     ],
+     [
+      "2026-03-10",
+      "fin",
+      "Vaq. 1-2",
+      278,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 52 Gan",
+    "Campo natural",
+    "PSA52Gand #5",
+    [
+     [
+      "2026-04-16",
+      "inicio",
+      "Vaq. 1-2",
+      270,
+      400
+     ],
+     [
+      "2026-04-20",
+      "fin",
+      "Vaq. 1-2",
+      270,
+      400
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 8/4 8/2 Y 8/1",
+    "Ratrojos varios",
+    "(8,1) (8,2) (8,4) #1",
+    [
+     [
+      "2026-06-09",
+      "inicio",
+      "Vaca cría",
+      294,
+      450
+     ],
+     [
+      "2026-06-23",
+      "fin",
+      "Vaca cría",
+      294,
+      450
+     ]
+    ],
+    []
+   ],
+   [
+    "PSA 34 C Gan",
+    "Campo natural",
+    "PSA 34Gand C #1",
+    [
+     [
+      "2026-11-01",
+      "inicio",
+      "Vaca cría",
+      83,
+      450
+     ],
+     [
+      "2026-11-01",
+      "inicio",
+      "Orejano",
+      83,
+      70
+     ]
+    ],
+    []
+   ]
+  ],
+  "pend": [
+   [
+    "2025-06-11",
+    "Maíz",
+    567,
+    85.5,
+    "PSA 35 Gan chico",
+    2
+   ],
+   [
+    "2025-06-11",
+    "Limitador",
+    243,
+    85,
+    "PSA 35 Gan chico",
+    2
+   ],
+   [
+    "2025-06-15",
+    "Maíz",
+    552,
+    85.5,
+    "PSA 35 Gan chico",
+    2
+   ],
+   [
+    "2025-06-15",
+    "Limitador",
+    236,
+    85,
+    "PSA 35 Gan chico",
+    2
+   ],
+   [
+    "2025-06-17",
+    "Maíz",
+    588,
+    85.5,
+    "PSA 35 Gan chico",
+    2
+   ],
+   [
+    "2025-06-17",
+    "Limitador",
+    252,
+    85,
+    "PSA 35 Gan chico",
+    2
+   ],
+   [
+    "2025-06-23",
+    "Maíz",
+    968,
+    85.5,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-06-23",
+    "Limitador",
+    415,
+    85,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-06-28",
+    "Maíz",
+    1441,
+    85.5,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-06-28",
+    "Limitador",
+    617,
+    85,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-07-06",
+    "Maíz",
+    1633,
+    85.5,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-07-06",
+    "Limitador",
+    700,
+    85,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-07-09",
+    "Maíz",
+    462,
+    85.5,
+    "PSA 35 Gan chico",
+    3
+   ],
+   [
+    "2025-07-09",
+    "Limitador",
+    198,
+    85,
+    "PSA 35 Gan chico",
+    3
+   ],
+   [
+    "2025-07-15",
+    "Maíz",
+    836,
+    85.5,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-07-15",
+    "Limitador",
+    359,
+    85,
+    "PSA 45Gand Pastura",
+    1
+   ],
+   [
+    "2025-07-16",
+    "Maíz",
+    522,
+    85.5,
+    "PSA 35 Gan",
+    1
+   ],
+   [
+    "2025-07-16",
+    "Limitador",
+    224,
+    85,
+    "PSA 35 Gan",
+    1
+   ],
+   [
+    "2025-07-21",
+    "Maíz",
+    631,
+    85.5,
+    "PSA 35 Gan",
+    1
+   ],
+   [
+    "2025-07-21",
+    "Limitador",
+    270,
+    85,
+    "PSA 35 Gan",
+    1
+   ],
+   [
+    "2025-07-30",
+    "Maíz",
+    597,
+    85.5,
+    "PSA 35 Gan",
+    1
+   ],
+   [
+    "2025-07-30",
+    "Limitador",
+    256,
+    85,
+    "PSA 35 Gan",
+    1
+   ],
+   [
+    "2025-08-04",
+    "Maíz",
+    632,
+    85.5,
+    "PSA 35 Gan chico",
+    4
+   ],
+   [
+    "2025-08-04",
+    "Limitador",
+    270,
+    85,
+    "PSA 35 Gan chico",
+    4
+   ],
+   [
+    "2025-08-12",
+    "Maíz",
+    570,
+    85.5,
+    "PSA 35 Gan chico",
+    4
+   ],
+   [
+    "2025-08-12",
+    "Limitador",
+    244,
+    85,
+    "PSA 35 Gan chico",
+    4
+   ],
+   [
+    "2025-08-28",
+    "Maíz",
+    1071,
+    85.5,
+    "PSA 35 Gan chico",
+    5
+   ],
+   [
+    "2025-08-28",
+    "Limitador",
+    459,
+    85,
+    "PSA 35 Gan chico",
+    5
+   ],
+   [
+    "2025-08-22",
+    "Sal Proteica",
+    100,
+    90,
+    "PSA 45Gand Pastura",
+    2
+   ],
+   [
+    "2025-12-18",
+    "Avena",
+    823,
+    86,
+    "PSA 45Gand Pastura",
+    5
+   ],
+   [
+    "2026-01-16",
+    "Avena",
+    1722,
+    86,
+    "PSA 45Gand Pastura",
+    6
+   ],
+   [
+    "2026-01-16",
+    "Sal Proteica",
+    150,
+    90,
+    "PSA 45Gand Pastura",
+    6
+   ],
+   [
+    "2026-01-19",
+    "Avena",
+    1420,
+    86,
+    "PSA 45Gand Pastura",
+    6
+   ],
+   [
+    "2026-05-01",
+    "Maíz",
+    700,
+    85.5,
+    "LR 12 Gand Alfalfa",
+    6
+   ],
+   [
+    "2026-05-01",
+    "Controlmix",
+    300,
+    70,
+    "LR 12 Gand Alfalfa",
+    6
+   ],
+   [
+    "2026-05-06",
+    "Maíz",
+    1505,
+    85.5,
+    "LR 12 Gand Alfalfa",
+    6
+   ],
+   [
+    "2026-05-06",
+    "Controlmix",
+    605,
+    70,
+    "LR 12 Gand Alfalfa",
+    6
+   ],
+   [
+    "2026-06-23",
+    "Maíz",
+    1022,
+    85.5,
+    "LR 12 Gan bajo",
+    5
+   ],
+   [
+    "2026-06-23",
+    "Limitador",
+    438,
+    85,
+    "LR 12 Gan bajo",
+    5
+   ],
+   [
+    "2026-07-11",
+    "Sal Proteica",
+    50,
+    90,
+    "PSA 45Gand Pastura",
+    10
+   ],
+   [
+    "2026-07-07",
+    "Maíz",
+    1400,
+    85.5,
+    "PSA 35 Gan",
+    5
+   ],
+   [
+    "2026-07-07",
+    "Limitador",
+    600,
+    85,
+    "PSA 35 Gan",
+    5
+   ],
+   [
+    "2026-10-26",
+    "Sal Proteica",
+    50,
+    90,
+    "PSA34Gand B",
+    8
+   ],
+   [
+    "2026-10-31",
+    "Sal Proteica",
+    25,
+    90,
+    "PSA34Gand B",
+    8
+   ]
+  ],
+  "lotes": {
+   "LR 7 Yeguas": 5,
+   "LR 12 B Gan": 4.14,
+   "LR 3 Gan": 23.3,
+   "LR 13 agr": 28,
+   "PSA 34 C Gan": 3,
+   "Lr 18 Agr": 30,
+   "PSA 34 A Gan": 12,
+   "PSA 50 A Gan": 20,
+   "LR 7 Patrón": 4.9,
+   "PSA 50 B Gan": 30,
+   "LR 5 agr": 42,
+   "PSA 32 A Gan": 42.4,
+   "LR 6 agr": 40,
+   "PSA 49 Gan 1": 2,
+   "LR 4 agr": 55,
+   "LR 10 Gan Agropiro": 4,
+   "LR 14 agr": 18,
+   "LR 1 Gan": 11.6,
+   "LR 8 agr": 62,
+   "PSA 35 A Gan": 18.5,
+   "LR 26 Bis": 22,
+   "PSA 33 B Gan": 15,
+   "LR 15 agr": 62,
+   "PSA 33 A Gan": 28.2,
+   "PSA 30 gan": 7.73,
+   "LR 21": 42,
+   "LR 9 agr": 44,
+   "LR 10 Gan Alfalfa": 4,
+   "LR 29N Y LR 28": 107,
+   "LR 27 agr": 25,
+   "LR 12 A Gan": 4.73,
+   "LR 1 Gan bajo": 8.2,
+   "PSA 49 Gan": 7,
+   "LR 26 Gan": 6,
+   "LR 24 gan": 3,
+   "PSA 8/4 8/2 Y 8/1": 164,
+   "LR 2 agr": 11,
+   "PSA 47 A Gan": 15,
+   "LR 12 C Gan": 4.44,
+   "LR 17 agr": 54,
+   "PSA 32 B Gan": 77.3,
+   "LR 13 Gan": 5.2,
+   "LR 26 S gan": 3.33,
+   "PSA 36 Gan": 3.8,
+   "PSA 51 Gan": 21.4,
+   "LR 22 A": 41,
+   "LR 27 gan": 15,
+   "LR 16 agr": 34,
+   "PSA 38 Gan": 23.8,
+   "PSA 42 Gan": 31.2,
+   "PSA 41 Gan": 23,
+   "PSA 40 Gan": 48,
+   "PSA 8/1 gan": 25.3,
+   "PSA 52 Gan": 4.5,
+   "PSA 39 Gan": 31.5,
+   "LR 29 S agr": 37,
+   "LR 26 N gan": 5.15,
+   "PSA 35 B Gan": 5,
+   "PSA 48 Gan": 9.8,
+   "Lr 1 Agr": 18,
+   "PSA 37 Gan": 4.83,
+   "PSA 8/2 gan": 8,
+   "PSA 44 Gan": 19.2,
+   "LR 26 BIS GAN": 5.61,
+   "PSA 15 Pista agr": 55,
+   "PSA 47 B Gan": 18,
+   "PSA 43 Gan": 29.8,
+   "PSA 34 B Gan": 4
+  },
+  "ing": {
+   "Avena": 86,
+   "Maíz": 85.5,
+   "Limitador": 85,
+   "Sal Proteica": 90,
+   "Controlmix": 70
+  }
+ },
+ "pendEq": {
+  "LR 12 Gand Alfalfa": "LR 12 B Gan",
+  "PSA 35 Gan": "PSA 35 A Gan",
+  "PSA 35 Gan chico": "PSA 35 B Gan",
+  "PSA34Gand B": "PSA 34 B Gan",
+  "LR 12 Gan bajo": "LR 12 C Gan"
+ },
+ "grupos": {
+  "LR 29N Y LR 28": [
+   "LR 29 N agr",
+   "LR 28 agr"
+  ],
+  "PSA 8/4 8/2 Y 8/1": [
+   "PSA 8/4 agr",
+   "PSA 8/2 gan",
+   "PSA 8/1 gan"
+  ]
+ }
+}
