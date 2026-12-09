@@ -401,6 +401,16 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
   .g2{grid-template-columns:1fr}
   header,.inst-bar,main,footer{padding-left:14px;padding-right:14px}
 }
+/* Solo consulta (nivel ver): sin altas, bajas, importación ni guardado */
+body.psf-consulta [onclick^="abrirSiembra(null"],body.psf-consulta [onclick^="abrirFert(null"],
+body.psf-consulta [onclick^="abrirPartida(null"],body.psf-consulta [onclick^="abrirRango(null"],
+body.psf-consulta [onclick^="abrirSembradora(null"],body.psf-consulta [onclick^="abrirFertProd(null"],
+body.psf-consulta [onclick^="abrirFertLote"].bpend,body.psf-consulta [onclick^="generarRangos"],
+body.psf-consulta [onclick^="copiarDeCampania"],body.psf-consulta [onclick^="sembrarFertDesdeMaestros"],
+body.psf-consulta [onclick^="borrar"],body.psf-consulta [onclick^="aplicarImport"],
+body.psf-consulta [onclick^="add"],body.psf-consulta [onclick^="del"],
+body.psf-consulta [onclick^="usarSugerida"],body.psf-consulta .btn-cal,
+body.psf-consulta #mdl-ok,body.psf-consulta #cfg-datos{display:none!important}
 </style>
 <style>
 /* 3 capas: aviso de guardado (css/mensajes.css), abajo al centro */
@@ -966,9 +976,59 @@ function tomarSnap(){
   for(i=0; i<COLS.length; i++) SNAP[COLS[i]] = snapDe(DB[COLS[i]]);
   SNAP.cfg = cfgServidor(DB.cfg);
 }
+/* Nivel "ver": el tablero del cliente no distingue niveles y aplica el cambio en
+   pantalla antes de guardar. Acá se descarta en el momento (el servidor igual lo
+   rechazaría) para que no parezca que se pudo cargar. */
+// Modo consulta: oculta acciones (CSS body.psf-consulta) y deshabilita los
+// controles que editan datos. Filtros, pestañas y exportaciones siguen activos.
+var RE_EDITA = /^(set|guardar|calc|recalc|onToggleLote|onSiembra|onFert|onFp|tog(Aplic|Mismo|glePartida)|leerExcel|mascaraFecha|desdeCal)/;
+var _obsConsulta = null;
+function bloquearEdicion(raiz){
+  var els = (raiz || document).querySelectorAll('input,select,textarea,button');
+  for(var i = 0; i < els.length; i++){
+    var el = els[i];
+    if(el.disabled) continue;
+    var h = el.getAttribute('onchange') || el.getAttribute('oninput') || el.getAttribute('onclick') || '';
+    var enModal = !!(el.closest && el.closest('#mdl-b'));
+    if(RE_EDITA.test(h.replace(/^\s+/, '')) || (enModal && el.tagName !== 'BUTTON')){ el.disabled = true; el.setAttribute('data-ro', '1'); }
+  }
+}
+function aplicarConsulta(){
+  var ro = !puedeCargar();
+  document.body.classList.toggle('psf-consulta', ro);
+  if(!ro){
+    var dis = document.querySelectorAll('[data-ro]');
+    for(var i = 0; i < dis.length; i++){ dis[i].disabled = false; dis[i].removeAttribute('data-ro'); }
+  }
+  if(ro){
+    bloquearEdicion();
+    if(!_obsConsulta && window.MutationObserver){
+      _obsConsulta = new MutationObserver(function(){
+        if(document.body.classList.contains('psf-consulta')) bloquearEdicion();
+      });
+      _obsConsulta.observe(document.body, { childList:true, subtree:true });
+    }
+  }
+}
+function puedeCargar(){
+  if(!modoApi() || typeof PA === 'undefined' || !PA.can) return true;
+  return PA.can('cargar', { herramienta:'ProgramaSiembra' });
+}
+var _avisoConsulta = false;
 function sv(k){
   if(k === 'cfg') guardarCerradas();
   if(!SNAP) return;            /* sin datos del servidor no se manda nada (no pisar) */
+  if(!puedeCargar()){
+    if(k === 'cfg' && cfgServidor(DB.cfg) === SNAP.cfg) return;   /* solo cambió algo visual (secciones plegadas) */
+    if(_avisoConsulta) return;
+    _avisoConsulta = true;
+    setTimeout(function(){
+      _avisoConsulta = false;
+      avisoGlobal(marcarError, 'Tu usuario tiene permiso solo de consulta en el Programa de Siembra y Fertilización: el cambio no se guardó.');
+      cargarDB(function(){ renderTodo(); });
+    }, 0);
+    return;
+  }
   PEND[k] = 1;
   if(!PEND_T) PEND_T = setTimeout(enviarPend, 0);
 }
@@ -7412,6 +7472,7 @@ function showTab(t, btn){
 }
 
 function renderTodo(){
+  try{ aplicarConsulta(); }catch(e){ console.error('aplicarConsulta', e); }
   try{ renderCampanias(); }catch(e){ console.error('renderCampanias', e); }
   try{ sellarCampania(); }catch(e){ console.error('sellarCampania', e); }
   try{ renderPartidas(); }catch(e){ console.error('renderPartidas', e); }
