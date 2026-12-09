@@ -1,5 +1,6 @@
 -- Migración 033: Registro de Pastoreos (registro_pastoreos.html, BUILD 96 del cliente)
 -- (armada en la rama como 020; renumerada al pasar a main porque 022-032 ya corrieron en producción)
+-- Se puede volver a correr.
 --
 -- Reemplaza las claves gan_* que la herramienta guardaba en el navegador.
 -- Estructura en columnas; JSONB solo en pastoreo_config (bolsa de parámetros
@@ -37,22 +38,23 @@ ON CONFLICT (id, empresa_id) DO NOTHING;
 ALTER TABLE insumos ADD COLUMN IF NOT EXISTS pct_ms NUMERIC(6,2)
     CHECK (pct_ms IS NULL OR (pct_ms > 0 AND pct_ms <= 100));
 -- ── Categorías de hacienda: catálogo GENERAL (solo admin_general) ────────────
-CREATE TABLE categorias_hacienda (
+CREATE TABLE IF NOT EXISTS categorias_hacienda (
     id      TEXT PRIMARY KEY,
     nombre  TEXT NOT NULL,
     orden   INTEGER NOT NULL DEFAULT 0,
     activo  BOOLEAN NOT NULL DEFAULT true
 );
-CREATE UNIQUE INDEX uq_categorias_hacienda_nombre ON categorias_hacienda (trim(lower(nombre)));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_categorias_hacienda_nombre ON categorias_hacienda (trim(lower(nombre)));
 INSERT INTO categorias_hacienda (id, nombre, orden) VALUES
     ('cat_0', 'Orejano', 1), ('cat_1', 'Ternera', 2), ('cat_2', 'Vaq. 1-2', 3), ('cat_3', 'Vaq. 2-3', 4),
     ('cat_4', 'Ternero', 5), ('cat_5', 'Novillo 1-2', 6), ('cat_6', 'Novillo 2-3', 7), ('cat_7', 'Torito 1-2', 8),
-    ('cat_8', 'Toro 2-3', 9), ('cat_9', 'Vaca cría', 10), ('cat_10', 'Toro padre', 11), ('cat_11', 'Vaca invernada', 12);
+    ('cat_8', 'Toro 2-3', 9), ('cat_9', 'Vaca cría', 10), ('cat_10', 'Toro padre', 11), ('cat_11', 'Vaca invernada', 12)
+ON CONFLICT (id) DO NOTHING;
 -- ── Unidades de negocio y rodeos (por empresa) ───────────────────────────────
 -- BUILD 77/87: la unidad de negocio es la UN de Maestros tildada como "Unidad ganadera"
 -- (id = id del tipo de actividad); acá solo se guardan los datos propios de la herramienta.
 -- nombre/activo solo se usan si la empresa no tiene UN en Maestros (catálogo local del cliente).
-CREATE TABLE negocios_ganaderos (
+CREATE TABLE IF NOT EXISTS negocios_ganaderos (
     id          TEXT NOT NULL,
     empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     nombre      TEXT NOT NULL DEFAULT '',
@@ -62,7 +64,7 @@ CREATE TABLE negocios_ganaderos (
     ambito      TEXT NOT NULL DEFAULT '',   -- campo / term (corral de terminación, BUILD 88)
     PRIMARY KEY (id, empresa_id)
 );
-CREATE TABLE rodeos (
+CREATE TABLE IF NOT EXISTS rodeos (
     id          TEXT NOT NULL,
     empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     negocio_id  TEXT,                       -- UN de Maestros; vacío = rodeo sin unidad
@@ -73,9 +75,9 @@ CREATE TABLE rodeos (
     actualizado TIMESTAMPTZ,
     PRIMARY KEY (id, empresa_id)
 );
-CREATE UNIQUE INDEX uq_rodeos_nombre ON rodeos (empresa_id, trim(lower(nombre)));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_rodeos_nombre ON rodeos (empresa_id, trim(lower(nombre)));
 -- ── Raciones (por empresa) ───────────────────────────────────────────────────
-CREATE TABLE raciones (
+CREATE TABLE IF NOT EXISTS raciones (
     id          TEXT NOT NULL,
     empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     nombre      TEXT NOT NULL,
@@ -85,8 +87,8 @@ CREATE TABLE raciones (
     actualizado TIMESTAMPTZ,
     PRIMARY KEY (id, empresa_id)
 );
-CREATE UNIQUE INDEX uq_raciones_nombre ON raciones (empresa_id, trim(lower(nombre)));
-CREATE TABLE racion_componentes (
+CREATE UNIQUE INDEX IF NOT EXISTS uq_raciones_nombre ON raciones (empresa_id, trim(lower(nombre)));
+CREATE TABLE IF NOT EXISTS racion_componentes (
     racion_id   TEXT NOT NULL,
     empresa_id  TEXT NOT NULL,
     orden       INTEGER NOT NULL,
@@ -96,7 +98,7 @@ CREATE TABLE racion_componentes (
     FOREIGN KEY (racion_id, empresa_id) REFERENCES raciones(id, empresa_id) ON DELETE CASCADE
 );
 -- ── Pastoreos ────────────────────────────────────────────────────────────────
-CREATE TABLE pastoreos (
+CREATE TABLE IF NOT EXISTS pastoreos (
     id                 TEXT NOT NULL,
     empresa_id         TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campania_id        TEXT REFERENCES campanias(id) ON DELETE RESTRICT,
@@ -112,9 +114,9 @@ CREATE TABLE pastoreos (
     actualizado        TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (id, empresa_id)
 );
-CREATE INDEX idx_pastoreos_empresa_campania ON pastoreos (empresa_id, campania_id);
-CREATE INDEX idx_pastoreos_empresa_lote ON pastoreos (empresa_id, lote_id);
-CREATE TABLE pastoreo_movimientos (
+CREATE INDEX IF NOT EXISTS idx_pastoreos_empresa_campania ON pastoreos (empresa_id, campania_id);
+CREATE INDEX IF NOT EXISTS idx_pastoreos_empresa_lote ON pastoreos (empresa_id, lote_id);
+CREATE TABLE IF NOT EXISTS pastoreo_movimientos (
     pastoreo_id   TEXT NOT NULL,
     empresa_id    TEXT NOT NULL,
     id            TEXT NOT NULL,
@@ -138,8 +140,8 @@ CREATE TABLE pastoreo_movimientos (
     FOREIGN KEY (pastoreo_id, empresa_id) REFERENCES pastoreos(id, empresa_id) ON DELETE CASCADE,
     FOREIGN KEY (rodeo_id, empresa_id) REFERENCES rodeos(id, empresa_id) ON DELETE RESTRICT
 );
-CREATE INDEX idx_pastoreo_movimientos_fecha ON pastoreo_movimientos (empresa_id, fecha);
-CREATE TABLE pastoreo_suplementos (
+CREATE INDEX IF NOT EXISTS idx_pastoreo_movimientos_fecha ON pastoreo_movimientos (empresa_id, fecha);
+CREATE TABLE IF NOT EXISTS pastoreo_suplementos (
     pastoreo_id    TEXT NOT NULL,
     empresa_id     TEXT NOT NULL,
     id             TEXT NOT NULL,
@@ -157,9 +159,9 @@ CREATE TABLE pastoreo_suplementos (
     PRIMARY KEY (pastoreo_id, empresa_id, id),
     FOREIGN KEY (pastoreo_id, empresa_id) REFERENCES pastoreos(id, empresa_id) ON DELETE CASCADE
 );
-CREATE INDEX idx_pastoreo_suplementos_fecha ON pastoreo_suplementos (empresa_id, fecha);
+CREATE INDEX IF NOT EXISTS idx_pastoreo_suplementos_fecha ON pastoreo_suplementos (empresa_id, fecha);
 -- composición de la ración guardada en cada entrega (foto al momento de entregar)
-CREATE TABLE pastoreo_suplemento_componentes (
+CREATE TABLE IF NOT EXISTS pastoreo_suplemento_componentes (
     pastoreo_id   TEXT NOT NULL,
     empresa_id    TEXT NOT NULL,
     suplemento_id TEXT NOT NULL,
@@ -172,14 +174,14 @@ CREATE TABLE pastoreo_suplemento_componentes (
         REFERENCES pastoreo_suplementos(pastoreo_id, empresa_id, id) ON DELETE CASCADE
 );
 -- ── Correcciones manuales por lote y campaña (el Plan de Uso no cambia) ──────
-CREATE TABLE pastoreo_superficie (
+CREATE TABLE IF NOT EXISTS pastoreo_superficie (
     empresa_id   TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campania_id  TEXT NOT NULL REFERENCES campanias(id) ON DELETE RESTRICT,
     lote_id      TEXT NOT NULL,
     ganadera     BOOLEAN NOT NULL,
     PRIMARY KEY (empresa_id, campania_id, lote_id)
 );
-CREATE TABLE pastoreo_recurso (
+CREATE TABLE IF NOT EXISTS pastoreo_recurso (
     empresa_id         TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campania_id        TEXT NOT NULL REFERENCES campanias(id) ON DELETE RESTRICT,
     lote_id            TEXT NOT NULL,
@@ -187,7 +189,7 @@ CREATE TABLE pastoreo_recurso (
     PRIMARY KEY (empresa_id, campania_id, lote_id)
 );
 -- tasa de crecimiento bruta actual estimada por recurso (kg MS/ha/día)
-CREATE TABLE pastoreo_tasas (
+CREATE TABLE IF NOT EXISTS pastoreo_tasas (
     empresa_id         TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     tipo_actividad_id  TEXT NOT NULL,
     tcb                NUMERIC(8,2) NOT NULL,
@@ -195,12 +197,12 @@ CREATE TABLE pastoreo_tasas (
     PRIMARY KEY (empresa_id, tipo_actividad_id)
 );
 -- coeficientes y parámetros del cálculo (se leen y guardan enteros)
-CREATE TABLE pastoreo_config (
+CREATE TABLE IF NOT EXISTS pastoreo_config (
     empresa_id  TEXT PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
     datos       JSONB NOT NULL DEFAULT '{}'
 );
 -- corrales de inicio, recría y terminación (BUILD 67/88): reciben hacienda como un lote
-CREATE TABLE pastoreo_corrales (
+CREATE TABLE IF NOT EXISTS pastoreo_corrales (
     id          TEXT NOT NULL,
     empresa_id  TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campo_id    TEXT NOT NULL,
@@ -213,9 +215,9 @@ CREATE TABLE pastoreo_corrales (
     actualizado TIMESTAMPTZ,
     PRIMARY KEY (id, empresa_id)
 );
-CREATE UNIQUE INDEX uq_pastoreo_corrales_nombre ON pastoreo_corrales (empresa_id, trim(lower(nombre)));
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pastoreo_corrales_nombre ON pastoreo_corrales (empresa_id, trim(lower(nombre)));
 -- confección de reservas: rollos y fardos (BUILD 62)
-CREATE TABLE pastoreo_reservas (
+CREATE TABLE IF NOT EXISTS pastoreo_reservas (
     id                 TEXT NOT NULL,
     empresa_id         TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campania_id        TEXT REFERENCES campanias(id) ON DELETE RESTRICT,
@@ -233,9 +235,9 @@ CREATE TABLE pastoreo_reservas (
     actualizado        TIMESTAMPTZ,
     PRIMARY KEY (id, empresa_id)
 );
-CREATE INDEX idx_pastoreo_reservas_empresa ON pastoreo_reservas (empresa_id, campania_id);
+CREATE INDEX IF NOT EXISTS idx_pastoreo_reservas_empresa ON pastoreo_reservas (empresa_id, campania_id);
 -- pesadas trimestrales (BUILD 91): una por empresa, campaña y trimestre
-CREATE TABLE pastoreo_pesadas (
+CREATE TABLE IF NOT EXISTS pastoreo_pesadas (
     id           TEXT NOT NULL,
     empresa_id   TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     campania_id  TEXT NOT NULL REFERENCES campanias(id) ON DELETE RESTRICT,
@@ -246,7 +248,7 @@ CREATE TABLE pastoreo_pesadas (
     PRIMARY KEY (id, empresa_id),
     UNIQUE (empresa_id, campania_id, trimestre)
 );
-CREATE TABLE pastoreo_pesada_filas (
+CREATE TABLE IF NOT EXISTS pastoreo_pesada_filas (
     pesada_id     TEXT NOT NULL,
     empresa_id    TEXT NOT NULL,
     orden         INTEGER NOT NULL,
@@ -262,7 +264,7 @@ CREATE TABLE pastoreo_pesada_filas (
     FOREIGN KEY (pesada_id, empresa_id) REFERENCES pastoreo_pesadas(id, empresa_id) ON DELETE CASCADE
 );
 -- entregas históricas sin pastoreo asignado (se asignan a mano y desaparecen)
-CREATE TABLE pastoreo_pendientes (
+CREATE TABLE IF NOT EXISTS pastoreo_pendientes (
     empresa_id  TEXT PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
     items       JSONB NOT NULL DEFAULT '[]'
 );
