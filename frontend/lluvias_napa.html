@@ -329,6 +329,13 @@ table.planilla .pl-fin td.pl-dia{background:#F7F9F4}
 table.planilla .pl-hoy td.pl-dia{background:#F1F5EC}
 .pl-hoy td{background:#F1F5EC!important}
 .pl-pre .pl-in{background:#F1F2F4;border-color:#E2E5EA}
+/* BUILD 66: planilla de la campaña (un pluviómetro, días en filas y meses en columnas) */
+.pl-camp table.planilla thead th.pl-col{width:66px;min-width:66px}
+.pl-camp .pl-c{width:66px;min-width:66px;padding:3px 4px!important}
+.pl-camp .pl-in{width:56px;max-width:56px}
+.pl-camp td.pl-x{background:#ECEFE9}
+.pl-camp tbody tr:nth-child(even) td:not(.pl-x):not(.pl-fs){background:#FAFBF8}
+.pl-camp tfoot td{white-space:nowrap}
 .pl-fs{color:var(--muted);font-size:11px;text-align:center!important;background:repeating-linear-gradient(45deg,#F3F4F6,#F3F4F6 4px,#fff 4px,#fff 8px)}
 .adv-mk{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#C8642D;cursor:help}
 .adv-ico{position:absolute;top:1px;left:1px;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12);cursor:help;z-index:1;box-sizing:border-box}
@@ -379,8 +386,8 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 
 <div class="inst-bar">
   <span class="inst-lbl">Módulo:</span>
-  <button class="inst-btn active" data-tab="lluvias" onclick="setTab('lluvias')">Lluvias</button>
-  <button class="inst-btn" data-tab="napas" onclick="setTab('napas')">Napas</button>
+  <button class="inst-btn active" data-tab="lluvias" onclick="setTab('lluvias')">Resumen lluvias</button>
+  <button class="inst-btn" data-tab="napas" onclick="setTab('napas')">Resumen napas</button>
   <button class="inst-btn" data-tab="registro" onclick="setTab('registro')">Registro <span class="cnt" id="cntReg">0</span></button>
   <button class="inst-btn" data-tab="pluviometros" onclick="setTab('pluviometros')">Pluviómetros y freatímetros <span class="cnt" id="cntPun">0</span></button>
 </div>
@@ -499,7 +506,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 <div class="page" id="page-registro">
   <div class="card card-fil">
     <div class="tools">
-      <span class="seg" id="regVista"><span class="seg-lbl">Ver</span><button class="seg-btn" data-r="lista">Registros</button><button class="seg-btn" data-r="planilla">Planilla del mes</button></span>
+      <span class="seg" id="regVista"><span class="seg-lbl">Ver</span><button class="seg-btn" data-r="lista">Registros</button><button class="seg-btn" data-r="planilla">Planilla</button></span>
       <span style="margin-left:auto"></span>
       <button class="btn btn-cargar need-cargar" onclick="abrirCarga()">＋ Cargar lluvia</button>
       <span class="exp-bar" style="margin-left:4px"><button class="btn btn-exp" id="exp_registro_xlsx" onclick="exportarVista('registro','xlsx')" title="Bajar a Excel lo que se ve: la planilla del mes o la lista de registros, con los filtros puestos">⬇ Excel</button><button class="btn btn-exp" id="exp_registro_pdf" onclick="exportarVista('registro','pdf')" title="Bajar a PDF lo que se ve: la planilla del mes o la lista de registros, con los filtros puestos">⬇ PDF</button></span>
@@ -508,19 +515,27 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
   <div class="card" id="regPlanCard" style="display:none">
     <div class="chd">
       <div>
-        <div class="ct-lg">Planilla del mes</div>
+        <div class="ct-lg" id="plTit">Planilla del mes</div>
         <div class="ct-sub" id="plSub">—</div>
       </div>
     </div>
     <div class="tools" style="margin-bottom:10px">
-      <span class="dia-nav">
+      <span class="seg seg-sm" id="plModo"><span class="seg-lbl">Ver</span><button class="seg-btn" data-m="mes" onclick="plSetModo('mes')">Mes</button><button class="seg-btn" data-m="camp" onclick="plSetModo('camp')" title="Un pluviómetro, varios meses: días en filas y meses en columnas">Varios meses</button></span>
+      <span class="dia-nav" id="plNavCamp" style="display:none">
+        <span class="seg-lbl">Desde</span><input type="month" id="plDesde" onchange="plRangoCambio()">
+        <span class="seg-lbl">Hasta</span><input type="month" id="plHasta" onchange="plRangoCambio()">
+        <button class="btn" onclick="plPluvMover(-1)" title="Pluviómetro anterior">‹</button>
+        <select id="plPluv" onchange="plPluvCambio()" title="Pluviómetro"></select>
+        <button class="btn" onclick="plPluvMover(1)" title="Pluviómetro siguiente">›</button>
+      </span>
+      <span class="dia-nav" id="plNavMes">
         <button class="btn" onclick="plMover(-1)" title="Mes anterior">‹</button>
         <input type="month" id="plMes" onchange="plCambioFiltro()">
         <button class="btn" onclick="plMover(1)" title="Mes siguiente">›</button>
       </span>
       <div class="ms" id="plCampo" data-ph="Todos los campos" data-pl="campos" onchange="plCambioFiltro()"></div>
       <span class="seg seg-sm" id="plDato"><span class="seg-lbl">Dato</span><button class="seg-btn" data-d="mm">Lluvia (mm)</button><button class="seg-btn" data-d="napa">Napa (m)</button></span>
-      <button class="btn btn-sm" id="plGirar" onclick="plGirar()" title="Cambiar la orientación de la planilla">⇄ Días en columnas</button>
+      
     </div>
     <div class="pl-wrap" id="plTabla"></div>
     <div class="adv-leg" id="plAdvLeg"></div>
@@ -584,7 +599,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 </main>
 
 <footer>
-  <span>Puntal Agro · Lluvias y Napa · Versión v2026-11-30 12:20 · BUILD 64</span>
+  <span>Puntal Agro · Lluvias y Napa · Versión v2026-12-11 10:05 · BUILD 69</span>
   <span id="fts">—</span>
 </footer>
 
@@ -595,7 +610,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 
 <script>
 /* ================================================================
-   REGISTRO DE LLUVIAS Y NAPA — BUILD 64
+   REGISTRO DE LLUVIAS Y NAPA — BUILD 69
    ES5 estricto. Sesión, empresa y permisos por pa-core.
    Las entidades propias (pluviómetros, registros, fuera de servicio) todavía
    no están en pa-core: se guardan en localStorage detrás de guardas
@@ -2243,6 +2258,13 @@ function plValor(pid, f){
   var r=regDia(pid, f); return numTxt(PL_DATO==='mm'?r[0]:r[1]);
 }
 function renderPlanilla(){
+  var bm=document.querySelectorAll('#plModo .seg-btn'); for(var q=0;q<bm.length;q++) bm[q].classList.toggle('on', bm[q].getAttribute('data-m')===PL_MODO);
+  var esCamp=(PL_MODO==='camp');
+  byId('plNavMes').style.display=esCamp?'none':''; byId('plNavCamp').style.display=esCamp?'':'none'; 
+  byId('plTit').textContent=esCamp?'Planilla de varios meses':'Planilla del mes';
+  byId('plTabla').classList.toggle('pl-camp', esCamp);
+  if(esCamp){ renderPlanCamp(); return; }
+  EXP.planCamp=null;
   var mes=plMes(), d0=mes+'-01', fin=finMes(d0), hoy=todayISO(), campo=byId('plCampo').value;
   byId('plMes').value=mes; byId('plMes').max=hoy.slice(0,7); byId('plMes').setAttribute('data-ok', mes);
   var bs=document.querySelectorAll('#plDato .seg-btn'); for(var b=0;b<bs.length;b++) bs[b].classList.toggle('on', bs[b].getAttribute('data-d')===PL_DATO);
@@ -2265,8 +2287,7 @@ function renderPlanilla(){
   function totMes(p){ var w=lluviaVentana(p, d0, finV); return (w.dias&&w.sinDato===w.dias)?'—':fmm(w.mm); }
   function totCamp(p){ var w=lluviaVentana(p, inicioCampania(finV), finV); return (w.dias&&w.sinDato===w.dias)?'—':fmm(w.mm); }
   function ultNapa(p){ var n=napaHasta(p, finV); return n.length && n[0].fecha>=d0 ? fnapa(n[0].v) : '—'; }
-  PL_GIRADA = PL_GIRO ? PL_GIRO==='cols' : window.innerWidth>=900;   // en computadora: días en columnas; en celular: días en filas
-  byId('plGirar').textContent = PL_GIRADA ? '⇄ Días en filas' : '⇄ Días en columnas';
+  PL_GIRADA = window.innerWidth>=900;   // BUILD 69: sin botón; computadora: días en columnas, celular: días en filas
   byId('plTabla').classList.toggle('pl-girada', PL_GIRADA);
   byId('plTabla').classList.toggle('pl-napa', PL_DATO==='napa'); byId('plTabla').classList.toggle('pl-mm', PL_DATO!=='napa');
   var lgA=byId('plAdvLeg'); if(lgA) lgA.innerHTML='<span>'+advIcono(['helada'])+'Helada</span><span>'+advIcono(['granizo'])+'Granizo</span><span>'+advIcono(['viento'])+'Viento</span><span>'+advIcono(['otra'])+'Otra</span><span>'+advIcono(['viento','helada'])+'Dos o más</span><span style="color:#7A8899">Pasá el mouse por el ícono para ver el detalle.</span>';
@@ -2313,6 +2334,98 @@ function renderPlanilla(){
   byId('plTabla').innerHTML=h;
   plBotones();
 }
+/* ---------- Planilla de la campaña (BUILD 66) ----------
+   Un pluviómetro por vez: días 1 a 31 en filas, julio a junio en columnas. Se carga y guarda igual que la del mes (PL_PEND). */
+var PL_MODO='mes', PL_PLUV='', PL_DESDE='', PL_HASTA='', PL_MAX_MESES=24;
+function plSetModo(m){
+  if(m===PL_MODO) return; if(!plSalirSinPerder()) return;
+  PL_MODO=m; var u=lsGet(LS_UI,{}); u.plModo=m; lsSet(LS_UI,u); renderPlanilla();
+}
+function plMesTxt(m0){ return MESES[+m0.slice(5,7)-1]+' '+m0.slice(2,4); }
+// rango de meses: por defecto los últimos 12 (hasta el mes actual); como mucho PL_MAX_MESES
+function plRangoNormal(){
+  var hoyM=todayISO().slice(0,7);
+  if(!/^\d{4}-\d{2}$/.test(PL_HASTA) || PL_HASTA>hoyM) PL_HASTA=hoyM;
+  if(!/^\d{4}-\d{2}$/.test(PL_DESDE)) PL_DESDE=addMonths(PL_HASTA+'-01',-11).slice(0,7);
+  if(PL_DESDE>PL_HASTA){ var t=PL_DESDE; PL_DESDE=PL_HASTA; PL_HASTA=t>hoyM?hoyM:t; }
+  var lim=addMonths(PL_HASTA+'-01',-(PL_MAX_MESES-1)).slice(0,7);
+  if(PL_DESDE<lim){ PL_DESDE=lim; toast('Se muestran hasta '+PL_MAX_MESES+' meses.'); }
+}
+function plRangoCambio(){
+  if(!plSalirSinPerder()){ byId('plDesde').value=PL_DESDE; byId('plHasta').value=PL_HASTA; return; }
+  var de=byId('plDesde').value, ha=byId('plHasta').value;
+  if(de) PL_DESDE=de; if(ha) PL_HASTA=ha;
+  renderPlanilla();
+}
+function plPluvCambio(){
+  var el=byId('plPluv'); if(!plSalirSinPerder()){ el.value=PL_PLUV; return; }
+  PL_PLUV=el.value; renderPlanilla();
+}
+function plPluvMover(n){
+  var el=byId('plPluv'), i=el.selectedIndex+n;
+  if(i<0 || i>=el.options.length){ toast(n<0?'Es el primer pluviómetro.':'Es el último pluviómetro.'); return; }
+  if(!plSalirSinPerder()) return;
+  PL_PLUV=el.options[i].value; renderPlanilla();
+}
+// celda de un día que existe y ya pasó (mismo dibujo que la planilla del mes)
+function plCeldaCamp(p, d, r, c, puedo){
+  var fs=enFS(p.id, d), ini=inicioLluvia(p), rg=regDia(p.id, d), k=p.id+'|'+d;
+  var pre=(PL_DATO==='mm' && (!ini || d<ini));
+  var mk = rg[3].length ? advIcono(rg[3]) : '';
+  var obs = rg[2] ? '<span class="obs-mk" title="'+esc(rg[2])+'"></span>' : '';
+  if(fs) return '<td class="pl-c pl-fs" title="Fuera de servicio'+(fs.motivo?': '+esc(fs.motivo):'')+'. No suma en los acumulados.">f/s'+mk+'</td>';
+  return '<td class="pl-c'+(pre?' pl-pre':'')+'"'+(pre?' title="Antes del inicio del registro ('+(ini?fd(ini):'sin fecha')+'): sin dato"':' title="'+fd(d)+' · doble clic: abrir el registro completo"')+(puedo?' ondblclick="plAbrir(\''+p.id+'\',\''+d+'\')"':'')+'>'+
+    '<input class="inp-num pl-in'+(PL_PEND.hasOwnProperty(k)?' cambio':'')+(plValor(p.id, d)===''?' pl-vacio':'')+'" id="pl_'+r+'_'+c+'" data-r="'+r+'" data-c="'+c+'" data-p="'+p.id+'" data-f="'+d+'" inputmode="decimal" value="'+esc(plValor(p.id, d))+'" oninput="plEdit(this)" onkeydown="plKey(event,this)"'+(puedo?'':' disabled')+'>'+mk+obs+'</td>';
+}
+// total o última napa de un mes de la campaña ('' si el mes todavía no empezó)
+function plTotMesCamp(p, m0){
+  var hoy=todayISO(); if(m0>hoy) return '';
+  var fin=finMes(m0); if(fin>hoy) fin=hoy;
+  if(PL_DATO==='mm'){ var w=lluviaVentana(p, m0, fin); return (w.dias && w.sinDato===w.dias) ? null : w.mm; }
+  var n=napaHasta(p, fin); return (n.length && n[0].fecha>=m0) ? n[0].v : null;
+}
+function renderPlanCamp(){
+  var hoy=todayISO(), campo=byId('plCampo').value, puedo=puede('cargar'), i, d, h;
+  PL_GIRADA=false; byId('plTabla').classList.remove('pl-girada');
+  byId('plTabla').classList.toggle('pl-napa', PL_DATO==='napa'); byId('plTabla').classList.toggle('pl-mm', PL_DATO!=='napa');
+  var bs=document.querySelectorAll('#plDato .seg-btn'); for(var b=0;b<bs.length;b++) bs[b].classList.toggle('on', bs[b].getAttribute('data-d')===PL_DATO);
+  var lgA=byId('plAdvLeg'); if(lgA) lgA.innerHTML='<span>'+advIcono(['helada'])+'Helada</span><span>'+advIcono(['granizo'])+'Granizo</span><span>'+advIcono(['viento'])+'Viento</span><span>'+advIcono(['otra'])+'Otra</span><span>'+advIcono(['viento','helada'])+'Dos o más</span><span style="color:#7A8899">Pasá el mouse por el ícono para ver el detalle.</span>';
+  var ps=puntosFiltrados(campo, true); if(PL_DATO==='napa') ps=ps.filter(esFreat);
+  if(!ps.length){ EXP.planCamp=null; byId('plPluv').innerHTML=''; byId('plTabla').innerHTML='<div class="empty">'+(PL_DATO==='napa'?'No hay pluviómetros con freatímetro':'No hay pluviómetros activos')+(campo?' con este filtro':'')+'.</div>'; plBotones(); return; }
+  // rango de meses y pluviómetro elegidos
+  plRangoNormal();
+  byId('plDesde').value=PL_DESDE; byId('plHasta').value=PL_HASTA; byId('plDesde').max=byId('plHasta').max=hoy.slice(0,7);
+  var p=null; for(i=0;i<ps.length;i++){ if(ps[i].id===PL_PLUV) p=ps[i]; } if(!p){ p=ps[0]; PL_PLUV=p.id; }
+  var op=''; for(i=0;i<ps.length;i++) op+='<option value="'+esc(ps[i].id)+'"'+(ps[i].id===PL_PLUV?' selected':'')+'>'+esc(ps[i].nombre)+(campoUnico(campo)?'':' · '+esc(campoNombre(ps[i].campoId)))+'</option>';
+  byId('plPluv').innerHTML=op;
+  var ms=[], m=PL_DESDE+'-01'; while(m.slice(0,7)<=PL_HASTA && ms.length<PL_MAX_MESES){ ms.push(m); m=addMonths(m,1); }
+  EXP.planCamp={ps:ps, ms:ms, dato:PL_DATO};
+  byId('plSub').textContent='Un día por fila y un mes por columna, como la planilla anual de lluvias. Escribí y guardá; Enter baja al día siguiente.';
+  h='<table class="planilla"><thead><tr><th class="pl-dia">Día</th>';
+  for(i=0;i<ms.length;i++) h+='<th class="pl-col">'+MESES[+ms[i].slice(5,7)-1]+' <span class="tdsub" style="display:inline">'+ms[i].slice(2,4)+'</span></th>';
+  h+='</tr></thead><tbody>';
+  for(d=1;d<=31;d++){
+    h+='<tr><td class="pl-dia">'+d+'</td>';
+    for(i=0;i<ms.length;i++){
+      var ult=+finMes(ms[i]).slice(8,10), fe=ms[i].slice(0,8)+pad(d);
+      if(d>ult) h+='<td class="pl-c pl-x"></td>';
+      else if(fe>hoy) h+='<td class="pl-c pl-x" title="Todavía no pasó"></td>';
+      else h+=plCeldaCamp(p, fe, d-1, i, puedo);
+    }
+    h+='</tr>';
+  }
+  h+='</tbody><tfoot><tr><td class="pl-dia"><b>'+(PL_DATO==='mm'?'Total del mes':'Última del mes')+'</b></td>';
+  for(i=0;i<ms.length;i++){ var t=plTotMesCamp(p, ms[i]); h+='<td class="num"><b>'+(t===''?'':(t==null?'—':(PL_DATO==='mm'?fmm(t):fnapa(t))))+'</b></td>'; }
+  h+='</tr>';
+  if(PL_DATO==='mm'){
+    var fc=finMes(ms[ms.length-1]); if(fc>hoy) fc=hoy;
+    var wc=lluviaVentana(p, ms[0], fc);
+    h+='<tr><td class="pl-dia">Total del período</td><td colspan="'+ms.length+'" style="text-align:left;padding-left:12px"><b>'+((wc.dias && wc.sinDato===wc.dias)?'—':fmm(wc.mm)+' mm')+'</b> <span class="tdsub" style="display:inline">del '+fd(ms[0])+' al '+fd(fc)+'</span></td></tr>';
+  }
+  h+='</tfoot></table>';
+  byId('plTabla').innerHTML=h;
+  plBotones();
+}
 function plEdit(el){
   var pid=el.getAttribute('data-p'), f=el.getAttribute('data-f'), k=pid+'|'+f, r=regDia(pid, f);
   var orig=numTxt(PL_DATO==='mm'?r[0]:r[1]), cambio=el.value.trim()!==orig;
@@ -2332,6 +2445,10 @@ function plKey(e, el){
     if(e.key==='Enter' || e.key==='ArrowDown') t=byId('pl_'+(r+1)+'_'+c);
     else if(e.key==='ArrowUp') t=byId('pl_'+(r-1)+'_'+c);
   }
+  if(!t && PL_MODO==='camp' && (e.key==='Enter' || e.key==='ArrowDown' || e.key==='ArrowUp')){   // BUILD 66: salta los días que no existen y pasa al mes siguiente/anterior
+    var dir=(e.key==='ArrowUp')?-1:1, rr=r+dir, cc=c, g=0;
+    while(!t && g<400){ if(rr>30){ rr=0; cc++; } if(rr<0){ rr=30; cc--; } if(cc<0 || cc>=(EXP.planCamp?EXP.planCamp.ms.length:12)) break; t=byId('pl_'+rr+'_'+cc); rr+=dir; g++; }
+  }
   if(t){ e.preventDefault(); t.focus(); t.select(); }
 }
 function plBotones(){
@@ -2339,8 +2456,7 @@ function plBotones(){
   byId('plGuardar').disabled=!n; byId('plDescartar').style.display=n?'':'none';
   byId('plMsg').textContent = n ? (n===1?'1 celda con cambios sin guardar.':n+' celdas con cambios sin guardar.') : (PL_DATO==='mm'?'Vacío = no llovió (0 mm). Las celdas grises son días antes del inicio del registro y las rayadas, días en que el pluviómetro estuvo fuera de servicio (no suman). Los íconos marcan adversidades (ver referencias abajo).':'Profundidad de la napa en metros. Vacío = no se midió.');
 }
-var PL_GIRO=null, PL_GIRADA=false;   // null = automático (computadora: días en columnas)
-function plGirar(){ PL_GIRO = PL_GIRADA ? 'filas' : 'cols'; renderPlanilla(); }
+var PL_GIRO=null, PL_GIRADA=true;   // BUILD 69: se decide solo por el ancho de pantalla (ver renderPlanilla)
 function plAbrir(pid, f){
   var k=pid+'|'+f;
   if(PL_PEND.hasOwnProperty(k)){ alert('Esa casilla tiene un cambio sin guardar. Guardá o descartá los cambios de la planilla antes de abrir el registro.'); return; }
@@ -2363,7 +2479,7 @@ function plGuardar(){
   guardarConInicios(cambios, function(e){
     if(e){ cargarDatos(); bg.disabled=false; marcarError(res, msgTexto(e)); return; }
     PL_PEND={}; cargarDatos(); renderPlanilla(); renderRegistros(); byId('cntReg').textContent=f(nRegistros());
-    marcarExito(res, cambios.length+' celdas guardadas'+(ajust?' · se movió el inicio del registro':''));
+    marcarExito(res, (cambios.length===1?'1 celda guardada':cambios.length+' celdas guardadas')+(ajust?' · se movió el inicio del registro':''));
   });
 }
 
@@ -2646,8 +2762,8 @@ function abrirPunto(id){
       '<div class="fld"><label>Histórico de referencia</label><select id="ptRef"><option value="">— Elegí la referencia —</option>'+opcionesRef(p.ref||'', p.id?'pv:'+p.id:'')+'</select><div class="hint">Contra esta serie se compara la lluvia del pluviómetro. Sin elegir, no hay comparación.</div></div>'+
     '</div>'+
     '<div class="coord-row" style="margin-bottom:8px">'+
-      '<div class="fld"><label>Latitud</label><input id="ptLat" inputmode="decimal" value="'+(p.lat!=null?p.lat:'')+'" oninput="ptCoordMano()"></div>'+
-      '<div class="fld"><label>Longitud</label><input id="ptLng" inputmode="decimal" value="'+(p.lng!=null?p.lng:'')+'" oninput="ptCoordMano()"></div>'+
+      '<div class="fld"><label>Latitud</label><input id="ptLat" inputmode="decimal" value="'+(p.lat!=null?p.lat:'')+'" oninput="ptCoordMano(this)" placeholder="Ej.: -34.1332"></div>'+
+      '<div class="fld"><label>Longitud</label><input id="ptLng" inputmode="decimal" value="'+(p.lng!=null?p.lng:'')+'" oninput="ptCoordMano(this)" placeholder="Ej.: -60.4068"></div>'+
       '<div class="fld" style="flex:2 1 260px"><label>Pegar coordenadas o link de Google Maps</label><input id="ptPegar" placeholder="-35.4512, -60.1234  ·  link de Google Maps  ·  35°27\'04&quot;S 60°07\'24&quot;W" oninput="ptPegar(this.value)"></div>'+
     '</div>'+
     '<div class="ubic-acc">'+
@@ -2689,7 +2805,12 @@ function parseCoords(s){
 }
 function ptPonerCoords(la, lo){ byId('ptLat').value=la; byId('ptLng').value=lo; ptMarcar(la, lo, true); }
 function ptPegar(v){ var c=parseCoords(v); if(c) ptPonerCoords(c[0], c[1]); }
-function ptCoordMano(){
+// BUILD 65: si se pegan las dos coordenadas juntas en Latitud o en Longitud («-34.1331, -60.4067», link, grados), se reparten solas.
+// Un solo número con coma decimal («-34,5») no se toma como par.
+function ptPar(s){ s=String(s||'').trim(); if(!s || /^-?\d+(?:[.,]\d+)?$/.test(s)) return null; return parseCoords(s); }
+function ptCoordMano(el){
+  var c=el ? ptPar(el.value) : null;
+  if(c){ ptPonerCoords(c[0], c[1]); return; }
   var la=num(byId('ptLat').value), lo=num(byId('ptLng').value);
   if(la!=null && lo!=null && Math.abs(la)<=90 && Math.abs(lo)<=180) ptMarcar(la, lo, true);
 }
@@ -2738,7 +2859,11 @@ function guardarPunto(){
   p.nombre=byId('ptNombre').value.trim(); p.campoId=byId('ptCampo').value||null; p.localidad=byId('ptLoc').value.trim();
   p.ref=byId('ptRef').value||'';
   p.napa=byId('ptNapa').checked;
+  var cLa=ptPar(byId('ptLat').value)||ptPar(byId('ptLng').value); if(cLa){ byId('ptLat').value=cLa[0]; byId('ptLng').value=cLa[1]; }
   p.lat=num(byId('ptLat').value); p.lng=num(byId('ptLng').value);
+  // BUILD 65: antes, una coordenada que no se entendía quedaba vacía y el pluviómetro se guardaba sin ubicación, sin avisar
+  if(byId('ptLat').value.trim()!=='' && p.lat==null){ alert('No entiendo la latitud. Escribila como número (ej.: -34.1332) o pegá las dos coordenadas juntas.'); return; }
+  if(byId('ptLng').value.trim()!=='' && p.lng==null){ alert('No entiendo la longitud. Escribila como número (ej.: -60.4068) o pegá las dos coordenadas juntas.'); return; }
   p.desde=byId('ptDesde').value||null;
   p.umbral=p.napa ? num(byId('ptUmbral').value) : null;
   p.obs=byId('ptObs').value.trim(); p.activo=byId('ptActivo').value==='1';
@@ -2951,9 +3076,9 @@ function ponerFondo(m){
   var f=fondoDef(FONDO.k), L1=[];
   {
     // siempre debajo la imagen de Esri, así donde la de fecha no tiene datos no queda en blanco
-    L1.push(L.tileLayer(TILE_SAT, {maxZoom:19, attribution:'Imagen © Esri'}));
+    L1.push(L.tileLayer(TILE_SAT, {maxZoom:19, attribution:'Imagen © Esri', crossOrigin:'anonymous'}));   // crossOrigin: así el PDF puede copiar el mapa que se ve (BUILD 65)
     if(f.fecha) L1.push(L.tileLayer.wms(GIBS_WMS, {layers:f.capa, format:'image/png', transparent:true, version:'1.1.1', time:fondoFecha(), maxNativeZoom:f.zMax, maxZoom:19, attribution:GIBS_ATR, opacity:f.op, className:f.ndvi?'capa-ndvi':''}));
-    L1.push(L.tileLayer(TILE_REF, {maxZoom:19, opacity:.8}));
+    L1.push(L.tileLayer(TILE_REF, {maxZoom:19, opacity:.8, crossOrigin:'anonymous'}));
   }
   for(var j=0;j<L1.length;j++){ L1[j].addTo(m); if(L1[j].bringToBack && j===0) L1[j].bringToBack(); }
   m._fondo=L1;
@@ -3092,7 +3217,7 @@ function confirmar(msgHtml, btn, cb){
 /* ================================================================
    DESCARGAS: ⬇ Excel / ⬇ PDF (mismo criterio que Labores e Insumos)
 ================================================================ */
-var JSPDF_URL=CDN+'jspdf/2.5.1/jspdf.umd.min.js';
+var JSPDF_URL=CDN+'jspdf/2.5.1/jspdf.umd.min.js', PDF_LISTO=null;
 function pdfTxt(s){ return String(s==null?'':s).replace(/[—–]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[▲]/g,'+').replace(/[▼]/g,'-').replace(/[^\u0000-ÿ]/g,''); }
 function nombreExport(tit, ext){ return (tit+' '+empresaNombre()+' '+fd(todayISO())).replace(/[^A-Za-z0-9áéíóúñÁÉÍÓÚÑ_-]+/g,'_')+'.'+ext; }
 function textoFiltrosIds(ids){
@@ -3120,6 +3245,29 @@ function datosExport(v){
     D={titulo:'Napa freática', filtros:['Al '+fd(N.ref)].concat(textoFiltrosIds([['naCampo','Campo']])),
       cols:[{t:'Campo',w:26},{t:'Pluviómetro',w:34},{t:'Última (m)',num:1,dec:2,w:16},{t:'Fecha',fecha:1,w:16},{t:'Anterior (m)',num:1,dec:2,w:16},{t:'Fecha ant.',fecha:1,w:16},{t:'Variación (m)',num:1,dec:2,w:18},{t:'Umbral (m)',num:1,dec:2,w:16}], filas:[], apaisado:true};
     for(i=0;i<N.filas.length;i++) D.filas.push({vals:N.filas[i]});
+  } else if(v==='registro' && REGVISTA==='planilla' && PL_MODO==='camp' && EXP.planCamp){
+    // BUILD 66: planilla de la campaña → una hoja (o página) por pluviómetro
+    var PC=EXP.planCamp, mmC=(PC.dato==='mm'), hoyC=todayISO(), msC=PC.ms, nomC={};
+    var ccols=[{t:'Día',num:1,dec:0,w:10}]; for(k=0;k<msC.length;k++) ccols.push({t:MESES[+msC[k].slice(5,7)-1]+' '+msC[k].slice(2,4), num:1, dec:mmC?1:2, w:14});
+    var ctxt=plMesTxt(msC[0])+(msC.length>1?' a '+plMesTxt(msC[msC.length-1]):'');
+    D={titulo:(mmC?'Planilla de lluvias (mm) · ':'Planilla de napa (m) · ')+ctxt, filtros:textoFiltrosIds([['plCampo','Campo']]).concat([ctxt]), cols:ccols, filas:[], hojas:[], apaisado:false};
+    for(i=0;i<PC.ps.length;i++){
+      var pc=PC.ps[i], T={titulo:pc.nombre+' · '+campoNombre(pc.campoId)+' · '+ctxt, cols:ccols, filas:[]};
+      var hn=String(pc.nombre).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,28)||'Pluviómetro', hb=hn, nn=2; while(nomC[hn.toLowerCase()]){ hn=hb.slice(0,26)+' '+nn; nn++; } nomC[hn.toLowerCase()]=1; T.hoja=hn;
+      for(var dC=1;dC<=31;dC++){
+        var fl=[dC];
+        for(k=0;k<msC.length;k++){
+          var feC=msC[k].slice(0,8)+pad(dC);
+          if(dC>+finMes(msC[k]).slice(8,10) || feC>hoyC){ fl.push(''); continue; }
+          if(enFS(pc.id, feC)){ fl.push('f/s'); continue; }
+          var rC=regDia(pc.id, feC), vC=mmC?rC[0]:rC[1]; fl.push(vC==null?'':vC);
+        }
+        T.filas.push({vals:fl});
+      }
+      var tl=[mmC?'Total':'Última']; for(k=0;k<msC.length;k++){ var tC=plTotMesCamp(pc, msC[k]); tl.push(tC==null?'':tC); }
+      T.filas.push({vals:tl});
+      D.hojas.push(T);
+    }
   } else if(v==='registro' && REGVISTA==='planilla' && EXP.planilla){
     // la planilla del mes como se ve con los días en columnas: una fila por pluviómetro
     var PL=EXP.planilla, mmD=(PL.dato==='mm'), cp=[{t:'Campo',w:20},{t:mmD?'Pluviómetro':'Freatímetro',w:26}];
@@ -3145,23 +3293,33 @@ function datosExport(v){
   }
   return D;
 }
-/* Foto del mapa para el PDF: se redibuja en un canvas (teselas de Esri + círculos y rótulos).
-   Si las teselas no se pueden leer (CORS) o tardan, va el mapa sin imagen de fondo. */
+/* Foto del mapa para el PDF (BUILD 65): se copia el mapa que ya está en pantalla, en el mismo clic.
+   Antes se volvían a bajar las teselas y se esperaba hasta 4 s: la descarga quedaba fuera del clic
+   y algunos navegadores (Safari, iPad, celulares) la bloqueaban sin avisar.
+   Solo se copian las teselas pedidas con crossOrigin; si igual «mancha» el canvas, va sin imagen de fondo. */
 function capturaMapa(key, cb){
-  var M=MAPA[key]; if(!M || !M.mapa || !M.items || !window.L){ cb(null); return; }
-  var m=M.mapa, sz=m.getSize(); if(!sz.x || !sz.y){ cb(null); return; }
+  var M=MAPA[key]; if(!M || !M.mapa || !M.items || !M.items.length || !window.L){ cb(null); return; }
+  // BUILD 65: un mapa que nunca se ubicó (pluviómetros sin coordenadas) hacía saltar «Set map center and zoom first» y cortaba el PDF
+  var m=M.mapa; if(!m._loaded){ cb(null); return; }
+  var sz; try{ sz=m.getSize(); }catch(e){ cb(null); return; } if(!sz.x || !sz.y){ cb(null); return; }
+  var cont=m.getContainer(), cr=cont.getBoundingClientRect();
   var esc2=2, cv=document.createElement('canvas'); cv.width=sz.x*esc2; cv.height=sz.y*esc2;
-  var x=cv.getContext('2d'); x.scale(esc2,esc2); x.fillStyle='#DADDD6'; x.fillRect(0,0,sz.x,sz.y);
-  var z=m.getZoom(), pb=m.getPixelBounds(), org=m.getPixelOrigin(), tiles=[], T=256;
-  for(var tx=Math.floor(pb.min.x/T); tx<=Math.floor(pb.max.x/T); tx++){
-    for(var ty=Math.floor(pb.min.y/T); ty<=Math.floor(pb.max.y/T); ty++){
-      tiles.push({x:tx, y:ty, px:tx*T-pb.min.x, py:ty*T-pb.min.y});
+  var x=cv.getContext('2d');
+  function base(){ x.setTransform(1,0,0,1,0,0); x.scale(esc2,esc2); x.globalAlpha=1; x.fillStyle='#DADDD6'; x.fillRect(0,0,sz.x,sz.y); }
+  function teselas(){
+    var capas=cont.querySelectorAll('.leaflet-tile-pane .leaflet-layer'), n=0;
+    for(var c=0;c<capas.length;c++){
+      var op=parseFloat(window.getComputedStyle(capas[c]).opacity); if(isNaN(op)) op=1;
+      var ims=capas[c].querySelectorAll('img.leaflet-tile-loaded');
+      for(var k=0;k<ims.length;k++){
+        var im=ims[k]; if(!im.crossOrigin || !im.complete || !im.naturalWidth) continue;
+        var r=im.getBoundingClientRect(); if(r.right<cr.left || r.left>cr.right || r.bottom<cr.top || r.top>cr.bottom) continue;
+        try{ x.globalAlpha=op; x.drawImage(im, r.left-cr.left, r.top-cr.top, r.width, r.height); n++; }catch(e){}
+      }
     }
+    x.globalAlpha=1; return n;
   }
-  var pend=tiles.length, listo=false, fondoOK=true;
-  function terminar(){
-    if(listo) return; listo=true;
-    // círculos y rótulos
+  function marcas(){
     for(var i=0;i<M.items.length;i++){
       var it=M.items[i], p=m.latLngToContainerPoint([it.lat,it.lng]);
       x.beginPath(); x.arc(p.x,p.y,it.r,0,Math.PI*2); x.globalAlpha=it.op!=null?it.op:.85; x.fillStyle=it.color; x.fill(); x.globalAlpha=1;
@@ -3171,19 +3329,11 @@ function capturaMapa(key, cb){
       x.fillStyle='rgba(255,255,255,.95)'; x.fillRect(lx,ly,w+10,18); x.strokeStyle='rgba(0,0,0,.15)'; x.lineWidth=1; x.strokeRect(lx,ly,w+10,18);
       x.fillStyle='#1F2933'; x.textBaseline='middle'; x.fillText(t, lx+5, ly+9);
     }
-    try{ cb({url:cv.toDataURL('image/jpeg',.88), r:sz.y/sz.x, fondo:fondoOK}); }
-    catch(e){ // el fondo «manchó» el canvas: se rehace sin teselas
-      fondoOK=false; x.setTransform(1,0,0,1,0,0); x.scale(esc2,esc2); x.fillStyle='#DADDD6'; x.fillRect(0,0,sz.x,sz.y); listo=false; tiles=[]; terminar();
-    }
   }
-  if(!pend){ terminar(); return; }
-  setTimeout(function(){ fondoOK=false; terminar(); }, 4000);   // no esperar más de 4 s
-  for(var i=0;i<tiles.length;i++){ (function(t){
-    var img=new Image(); img.crossOrigin='anonymous';
-    img.onload=function(){ if(!listo){ try{ x.drawImage(img, t.px, t.py, T, T); }catch(e){} } if(--pend===0) terminar(); };
-    img.onerror=function(){ fondoOK=false; if(--pend===0) terminar(); };
-    img.src=TILE_SAT.replace('{z}',z).replace('{y}',t.y).replace('{x}',t.x);
-  })(tiles[i]); }
+  var nt=0; try{ base(); nt=teselas(); marcas(); }catch(e){ cb(null); return; }
+  try{ cb({url:cv.toDataURL('image/jpeg',.88), r:sz.y/sz.x, fondo:nt>0}); return; }catch(e){}
+  try{ base(); marcas(); }catch(e3){ cb(null); return; }
+  try{ cb({url:cv.toDataURL('image/jpeg',.88), r:sz.y/sz.x, fondo:false}); }catch(e2){ cb(null); }
 }
 // gráficos que se ven en la solapa, como imagen para el PDF
 function graficosParaPdf(v){
@@ -3232,14 +3382,19 @@ function pdfLluviasElegido(){
   closeModal();
   exportarVista('lluvias','pdf', sel);
 }
+// BUILD 65: cualquier error al armar la descarga se muestra (antes, algunos cortaban sin aviso)
 function exportarVista(v, tipo, sel){
+  try{ return exportarVistaX(v, tipo, sel); }
+  catch(e){ alert('No se pudo armar el '+(tipo==='pdf'?'PDF':'Excel')+': '+(e && e.message ? e.message : e)); }
+}
+function exportarVistaX(v, tipo, sel){
   if(v==='lluvias' && tipo==='pdf' && !sel) return elegirPdfLluvias();
   var D=datosExport(v);
-  if(!D || (!D.filas.length && !(D.extra&&D.extra.filas.length))){ alert('No hay datos para bajar con estos filtros.'); return; }
+  if(!D || (!D.filas.length && !(D.extra&&D.extra.filas.length) && !(D.hojas&&D.hojas.length))){ alert('No hay datos para bajar con estos filtros.'); return; }
   if(tipo==='xlsx') return excelGenerico(D);
   D.graficos = (v==='lluvias' && sel) ? pdfLluvias_capturas(sel) : graficosParaPdf(v);
   var conMapa = !(v==='lluvias' && sel) || sel.indexOf('mapa')>=0;
-  var kp=byId(v==='lluvias'?'llKpis':(v==='napas'?'naKpis':'')); if(kp) D.resumen=[].map.call(kp.querySelectorAll('.kpi'), function(k){ var l=k.querySelector('.kpi-lbl'), vv=k.querySelector('.kpi-val'), sb=k.querySelector('.kpi-sub'); return (l?l.textContent:'')+': '+(vv?vv.textContent.replace(/\s+/g,' '):'')+(sb&&sb.textContent?' ('+sb.textContent+')':''); }); D.kpis=[].map.call(kp.querySelectorAll('.kpi'), function(k){ var l=k.querySelector('.kpi-lbl'), vv=k.querySelector('.kpi-val'), sb=k.querySelector('.kpi-sub'), pc=vv&&vv.querySelector('.kpi-pct'); var t=vv?vv.textContent:''; if(pc) t=t.replace(pc.textContent,''); return {lbl:l?l.textContent:'', val:t.replace(/\s+/g,' ').trim(), pct:pc?pc.textContent.trim():'', sub:sb?sb.textContent:'', at:k.className.indexOf('kpi-attention')>=0}; });
+  var kp=byId(v==='lluvias'?'llKpis':(v==='napas'?'naKpis':'')); if(kp){ D.resumen=[].map.call(kp.querySelectorAll('.kpi'), function(k){ var l=k.querySelector('.kpi-lbl'), vv=k.querySelector('.kpi-val'), sb=k.querySelector('.kpi-sub'); return (l?l.textContent:'')+': '+(vv?vv.textContent.replace(/\s+/g,' '):'')+(sb&&sb.textContent?' ('+sb.textContent+')':''); }); D.kpis=[].map.call(kp.querySelectorAll('.kpi'), function(k){ var l=k.querySelector('.kpi-lbl'), vv=k.querySelector('.kpi-val'), sb=k.querySelector('.kpi-sub'), pc=vv&&vv.querySelector('.kpi-pct'); var t=vv?vv.textContent:''; if(pc) t=t.replace(pc.textContent,''); return {lbl:l?l.textContent:'', val:t.replace(/\s+/g,' ').trim(), pct:pc?pc.textContent.trim():'', sub:sb?sb.textContent:'', at:k.className.indexOf('kpi-attention')>=0}; }); }   // BUILD 66: sin indicadores (Registro) ya no se corta
   function armar(){
     try{ pdfGenerico(D).save(nombreExport(D.titulo, 'pdf')); }
     catch(e){ alert('No se pudo armar el PDF: '+(e && e.message ? e.message : e)); }
@@ -3253,9 +3408,12 @@ function exportarVista(v, tipo, sel){
     });
   }
   if(window.jspdf && window.jspdf.jsPDF) return hacer();
+  // todavía no se cargó el generador: se carga y se ofrece un botón, así la descarga sale de un clic (BUILD 65)
   cargarScript(JSPDF_URL, function(){ return !!(window.jspdf && window.jspdf.jsPDF); }, function(ok){
     if(!ok){ alert('No se pudo cargar el generador de PDF. Revisá la conexión y probá de nuevo.'); return; }
-    hacer();
+    PDF_LISTO=hacer;
+    abrirModal('', '<h3>El PDF está listo</h3><div class="hint" style="margin:6px 0 14px">Tocá el botón para bajarlo.</div>'+
+      '<div class="fact"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="closeModal();if(PDF_LISTO){var f=PDF_LISTO;PDF_LISTO=null;f();}">⬇ Bajar PDF</button></div>');
   });
 }
 // se carga de antemano, así el PDF se baja directo al hacer clic (algunos navegadores bloquean descargas que no salen del clic)
@@ -3273,6 +3431,7 @@ function hojaExcel(T, filtros){
 function excelGenerico(D){
   if(typeof XLSX==='undefined'){ alert('No se pudo cargar la librería de Excel. Revisá la conexión y recargá la página.'); return; }
   var wb=XLSX.utils.book_new();
+  if(D.hojas){ for(var h=0;h<D.hojas.length;h++) XLSX.utils.book_append_sheet(wb, hojaExcel(D.hojas[h], D.filtros), D.hojas[h].hoja); xlsxConLogo(wb, nombreExport(D.titulo, 'xlsx')); return; }   // BUILD 66
   XLSX.utils.book_append_sheet(wb, hojaExcel(D, D.filtros), D.titulo.slice(0,31));
   if(D.extra) XLSX.utils.book_append_sheet(wb, hojaExcel(D.extra, D.filtros), D.extra.titulo.slice(0,31));
   xlsxConLogo(wb, nombreExport(D.titulo, 'xlsx'));
@@ -3399,6 +3558,11 @@ function pdfGenerico(D){
     doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(30,30,30); doc.text(pdfTxt(D.titulo), M, y+3); y+=7;
   }
   if(D.filas.length) tabla(D);
+  if(D.hojas){ for(var hh=0;hh<D.hojas.length;hh++){   // BUILD 66: una página por pluviómetro
+    if(hh>0){ doc.addPage(); y=M; } else y+=2;
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(30,30,30); doc.text(pdfTxt(D.hojas[hh].titulo), M, y+3); y+=7;
+    tabla(D.hojas[hh]);
+  } }
   if(D.extra && D.extra.filas.length){
     if(y>H-M-30){ doc.addPage(); y=M; } else y+=8;
     doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(30,30,30); doc.text(pdfTxt(D.extra.titulo), M, y); y+=4;
@@ -3490,6 +3654,7 @@ function arrancarUI(){
   // Registro siempre abre en «Planilla del mes»
   var rv=document.querySelectorAll('#regVista .seg-btn');
   for(var r2=0;r2<rv.length;r2++){ rv[r2].onclick=(function(b){ return function(){ setRegVista(b.getAttribute('data-r')); }; })(rv[r2]); }
+  if(ui.plModo==='camp') PL_MODO='camp';
   var pd=document.querySelectorAll('#plDato .seg-btn');
   for(var r3=0;r3<pd.length;r3++){ pd[r3].onclick=(function(b){ return function(){ plSetDato(b.getAttribute('data-d')); }; })(pd[r3]); }
   var pb=document.querySelectorAll('#llMapaPer .seg-btn');
