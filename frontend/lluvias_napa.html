@@ -599,7 +599,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 </main>
 
 <footer>
-  <span>Puntal Agro · Lluvias y Napa · Versión v2026-12-11 10:05 · BUILD 69</span>
+  <span>Puntal Agro · Lluvias y Napa · Versión v2026-12-15 10:00 · BUILD 70</span>
   <span id="fts">—</span>
 </footer>
 
@@ -610,7 +610,7 @@ table.acum-res tbody td{border-bottom:none;padding:3px 10px 3px 0;background:tra
 
 <script>
 /* ================================================================
-   REGISTRO DE LLUVIAS Y NAPA — BUILD 69
+   REGISTRO DE LLUVIAS Y NAPA — BUILD 70
    ES5 estricto. Sesión, empresa y permisos por pa-core.
    Las entidades propias (pluviómetros, registros, fuera de servicio) todavía
    no están en pa-core: se guardan en localStorage detrás de guardas
@@ -3335,6 +3335,24 @@ function capturaMapa(key, cb){
   try{ base(); marcas(); }catch(e3){ cb(null); return; }
   try{ cb({url:cv.toDataURL('image/jpeg',.88), r:sz.y/sz.x, fondo:false}); }catch(e2){ cb(null); }
 }
+// BUILD 70: leyenda del gráfico para el PDF, con sus colores (antes iba como texto suelto, sin colores
+// y con el texto de los controles de la pantalla, como «Comparar con el promedio histórico»)
+function colorRgb(c){
+  var m=String(c||'').match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+))?/); if(!m) return [120,120,120];
+  var a=m[4]!=null?+m[4]:1; return [0,1,2].map(function(k){ return Math.round(255-(255-(+m[k+1]))*a); });   // con transparencia: mezclado sobre blanco
+}
+function leyendaParaPdf(lg){
+  var items=[], txt=[]; if(!lg) return {items:items, txt:''};
+  var sps=lg.querySelectorAll('span');
+  for(var i=0;i<sps.length;i++){
+    var sp=sps[i]; if(sp.closest('label') || sp.querySelector('select,input,button') || (sp.parentElement && sp.parentElement.closest('span'))) continue;
+    var t=sp.textContent.replace(/\s+/g,' ').trim(); if(!t) continue;
+    var sw=sp.querySelector('.leg-sw,.leg-ln');
+    if(sw){ var cs=window.getComputedStyle(sw), ln=sw.classList.contains('leg-ln'); items.push({col:colorRgb(ln?cs.borderTopColor:cs.backgroundColor), ln:ln, txt:t}); }
+    else if(!/^Pasá el mouse/.test(t)) txt.push(t);
+  }
+  return {items:items, txt:txt.join(' · ')};
+}
 // gráficos que se ven en la solapa, como imagen para el PDF
 function graficosParaPdf(v){
   var out=[], ks = v==='lluvias' ? ['ll','llB'] : (v==='napas' ? ['na'] : []);
@@ -3346,7 +3364,8 @@ function graficosParaPdf(v){
       // fondo blanco (el canvas es transparente)
       var c2=document.createElement('canvas'); c2.width=ch.canvas.width; c2.height=ch.canvas.height;
       var x=c2.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c2.width,c2.height); x.drawImage(ch.canvas,0,0);
-      out.push({titulo:tit?tit.textContent:'Gráfico', sub:(sub && sub.style.display!=='none')?sub.textContent:'', ley:lg?lg.innerText.replace(/\s*\n\s*/g,' · ').replace(/Por mes · Acumulada · /,'').replace(/^Por mes · Desvío · Acumulado · /,''):'', url:c2.toDataURL('image/png'), r:c2.height/c2.width});
+      var LG=leyendaParaPdf(lg);
+      out.push({titulo:tit?tit.textContent:'Gráfico', sub:(sub && sub.style.display!=='none')?sub.textContent:'', ley:LG.txt, items:LG.items, url:c2.toDataURL('image/png'), r:c2.height/c2.width});
     }catch(e){}
   }
   return out;
@@ -3548,6 +3567,17 @@ function pdfGenerico(D){
         doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(30,30,30); doc.text(doc.splitTextToSize(pdfTxt(G.titulo), gw)[0], gx, yy+3); yy+=5;
         doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(GRIS[0],GRIS[1],GRIS[2]);
         var st=doc.splitTextToSize(pdfTxt([G.sub, G.ley].filter(function(z){ return !!z; }).join(' · ')), gw).slice(0,3); doc.text(st, gx, yy+2); yy+=st.length*3.4+2;
+        if(G.items && G.items.length){   // BUILD 70: leyenda con colores
+          doc.setFontSize(7.5); doc.setTextColor(50,50,50); var lx=gx, ly=yy+1.5;
+          for(var li=0;li<G.items.length;li++){
+            var it=G.items[li], tt=pdfTxt(it.txt), wt=5.2+doc.getTextWidth(tt)+4;
+            if(lx>gx && lx+wt>gx+gw){ lx=gx; ly+=4.2; }
+            doc.setFillColor(it.col[0],it.col[1],it.col[2]); doc.setDrawColor(it.col[0],it.col[1],it.col[2]);
+            if(it.ln){ doc.setLineWidth(0.8); doc.line(lx, ly, lx+4, ly); } else doc.rect(lx, ly-1.4, 4, 2.8, 'F');
+            doc.text(tt, lx+5.2, ly+1); lx+=wt;
+          }
+          yy=ly+4.5;
+        }
         var ih=Math.min(gw*G.r, gh), iw=ih/G.r;
         doc.addImage(G.url, G.fmt||'PNG', gx, yy, iw, ih);
         yf=Math.max(yf, yy+ih);
