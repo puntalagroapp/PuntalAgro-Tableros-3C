@@ -844,12 +844,12 @@ app.get('/api/context', async (req, res) => {
 // Versión instalada (commit de git), para el pie del login. Lee el .git del
 // repo montado de solo lectura en /usr/src/repo-git (docker-compose.yml); sin
 // el montaje, o en otro entorno, prueba ../.git y si no hay nada devuelve null.
-// Primero mira backend/VERSION (una línea, se actualiza en cada pase): sirve en
+// Primero mira backend/VERSION (una línea, ej. v2026.12.17; se actualiza en cada pase): sirve en
 // servidores que reciben los archivos sin la carpeta .git.
 function leerVersion() {
   try {
     const v = fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').split('\n')[0].trim();
-    if (v) return { commit: v, fecha: null };
+    if (v) return { commit: null, fecha: null, etiqueta: v };
   } catch (e) { /* sin archivo VERSION: probar con .git */ }
   const zlib = require('zlib');
   const dirs = ['/usr/src/repo-git', path.join(__dirname, '..', '.git')];

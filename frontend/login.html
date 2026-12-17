@@ -109,7 +109,9 @@ input:focus{outline:none;border-color:var(--olive);background:#fff;box-shadow:0 
     if (x.readyState !== 4 || x.status !== 200) return;
     var v = null; try { v = JSON.parse(x.responseText); } catch (e) {}
     var el = document.getElementById('ver');
-    if (!v || !v.commit || !el) return;
+    if (!v || !el) return;
+    if (v.etiqueta) { el.textContent = v.etiqueta; return; }
+    if (!v.commit) return;
     var t = 'Versión ' + v.commit;
     if (v.fecha) { var d = new Date(v.fecha); t += ' · ' + (d.getDate()<10?'0':'') + d.getDate() + '/' + (d.getMonth()<9?'0':'') + (d.getMonth()+1) + '/' + d.getFullYear(); }
     el.textContent = t;
