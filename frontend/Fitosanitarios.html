@@ -218,6 +218,8 @@ footer{padding:10px 24px;border-top:1px solid var(--border);background:var(--car
 /* 3 capas: aviso de guardado (css/mensajes.css), abajo al centro */
 #msgGlobal{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:3000;max-width:calc(100% - 32px);box-shadow:0 4px 14px rgba(0,0,0,.15);background-color:#fff}
 #msgGlobal:empty{display:none}
+/* 3 capas: css/mensajes.css oculta .msg; los avisos de validación de las ventanas del cliente tienen que verse */
+.modal-actions .msg:not(:empty){display:inline}
 /* 3 capas: insumo de una receta genérica que no está en esta empresa */
 #recLineas tr.lin-falta select{border:2px solid #C0392B;background:#FDECEA}
 .lin-falta-txt{display:block;color:#C0392B;font-size:11px;font-weight:600;margin-top:3px}
