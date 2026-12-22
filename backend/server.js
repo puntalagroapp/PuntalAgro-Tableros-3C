@@ -249,6 +249,13 @@ const FK_ERROR_MESSAGES = {
   'ot_destinos_campo_fk':           'No se puede borrar: el campo tiene órdenes de trabajo',
   'depositos_campo_fk':             'No se puede borrar: el campo tiene depósitos',
   'depositos_especie_fk':           'No se puede borrar: hay depósitos de granos de esa especie',
+  'fito_receta_lineas_insumo_id_empresa_id_fkey':          'No se puede borrar: el insumo está usado en recetas de Fitosanitarios',
+  'fito_receta_cultivos_tipo_actividad_id_empresa_id_fkey': 'No se puede borrar: el cultivo está usado en recetas de Fitosanitarios',
+  'fito_programaciones_tipo_actividad_id_empresa_id_fkey':  'No se puede borrar: el cultivo está usado en programaciones de Fitosanitarios',
+  'fito_recetas_etapa_id_fkey':            'No se puede borrar: hay recetas de Fitosanitarios en esa etapa',
+  'fito_recetas_genericas_etapa_id_fkey':  'No se puede borrar: hay recetas genéricas en esa etapa',
+  'fito_recetas_campania_id_fkey':         'No se puede borrar: la campaña tiene recetas de Fitosanitarios',
+  'fito_programaciones_campania_id_fkey':  'No se puede borrar: la campaña tiene programaciones de Fitosanitarios',
 };
 // Mismo código de error (23503) cuando lo que se guarda apunta a algo que no existe.
 const FK_FALTANTE_MESSAGES = {
@@ -259,6 +266,15 @@ const FK_FALTANTE_MESSAGES = {
   'ot_destinos_campo_fk':          'La OT tiene un lote de un campo que ya no existe',
   'depositos_campo_fk':            'El campo elegido para el depósito ya no existe',
   'depositos_especie_fk':          'La especie elegida para el depósito ya no existe',
+  'fito_receta_lineas_insumo_id_empresa_id_fkey':          'La receta usa un insumo que ya no existe',
+  'fito_receta_cultivos_tipo_actividad_id_empresa_id_fkey': 'La receta usa un cultivo que ya no existe',
+  'fito_programaciones_tipo_actividad_id_empresa_id_fkey':  'La programación usa un cultivo que ya no existe',
+  'fito_prog_etapas_receta_id_empresa_id_fkey':            'La programación usa una receta que ya no existe (la borró otro usuario: recargá)',
+  'fito_recetas_etapa_id_fkey':            'La receta usa una etapa que ya no existe',
+  'fito_recetas_genericas_etapa_id_fkey':  'La receta genérica usa una etapa que ya no existe',
+  'fito_prog_etapas_etapa_id_fkey':        'La programación usa una etapa que ya no existe',
+  'fito_recetas_campania_id_fkey':         'La campaña elegida ya no existe',
+  'fito_programaciones_campania_id_fkey':  'La campaña elegida ya no existe',
 };
 function fkViolation(err) {
   if (err.code !== '23503') return null;
@@ -2805,6 +2821,8 @@ app.post('/api/carga-excel/plan/impacto', async (req, res) => {
     _dedupNombresLotes(lotes);
     const r = await _resolverLotesPlan(pool, b.empresaId, b.campos || [], lotes);
     const { casos, info } = await _casosPlan(pool, b.empresaId, r.salen, !!b.conRegistro);
+    const avisoFito = await fitoAvisoPlan(pool, b.empresaId, r.salen.map(x => x.id));
+    if (avisoFito) info.push(avisoFito);
     res.json({ casos, info, conservados: Object.keys(r.loteIdMap).length });
   } catch (err) {
     console.error('/api/carga-excel/plan/impacto POST error:', err);
@@ -2964,6 +2982,7 @@ app.post('/api/carga-excel/plan', async (req, res) => {
          tipoIdReal || null, a.ha != null ? a.ha : null, a.esSegunda || false, a.tenenciaId || null]
       );
     }
+    const fito = await fitoRevincularPlan(client, empresaId);
 
     await client.query(
       `INSERT INTO cargas_excel (id, empresa_id, usuario_id, partes, resumen, avisos)
@@ -2975,7 +2994,7 @@ app.post('/api/carga-excel/plan', async (req, res) => {
     );
 
     await client.query('COMMIT');
-    res.json({ status: 'ok', lotes: lotes.length, actividades: actividades.length, loteIdMap: resol.loteIdMap });
+    res.json({ status: 'ok', lotes: lotes.length, actividades: actividades.length, loteIdMap: resol.loteIdMap, fito });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     console.error('/api/carga-excel/plan POST error:', err);
@@ -5551,5 +5570,388 @@ app.post('/api/psf/guardar', async (req, res) => {
     if (client) client.release();
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REQUERIMIENTO DE FITOSANITARIOS (Fitosanitarios.html, migración 035)
+// ─────────────────────────────────────────────────────────────────────────────
+// Recetas, programaciones, precios de planificación y stock corregido: por empresa
+// (recetas y programaciones además por campaña). Etapas y recetas genéricas: globales,
+// las edita admin_general. Cada receta/programación/genérica lleva `version`: el
+// guardado manda la que leyó y, si otro usuario la cambió en el medio, se rechaza
+// todo el guardado con 409 y la lista de lo que choca.
+const FITO_HERR = 'Fitosanitarios';
+async function permisoFito(req, res, empresaId, nivel) {
+  const sesion = await obtenerSesion(req);
+  if (!sesion) { res.status(401).json({ error: 'No autenticado' }); return null; }
+  if (!empresaId) { res.status(400).json({ error: 'Falta empresaId' }); return null; }
+  const permiso = await permisoDeSesion(sesion, empresaId);
+  if (!permiso) { res.status(403).json({ error: 'Sin acceso a esta empresa' }); return null; }
+  if (!puedeEnHerramienta(permiso, FITO_HERR, 'ver')) { res.status(403).json({ error: 'Tu usuario no tiene acceso a Requerimiento de Fitosanitarios' }); return null; }
+  if (!puedeEnHerramienta(permiso, FITO_HERR, nivel)) { res.status(403).json({ error: 'Tu usuario tiene permiso solo de consulta.' }); return null; }
+  permiso.esAdminGeneral = sesion.rol === 'admin_general';
+  return permiso;
+}
+const _fitoNum = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+
+// Stock real por insumo (todos los depósitos de la empresa que el usuario ve): lo que
+// entra (destino) menos lo que sale (origen); un traslado entre depósitos visibles
+// no cambia el total. Disponible = real − lo comprometido en OT no canceladas, en
+// lotes todavía no aplicados (misma cuenta que comprometido() del Registro).
+async function fitoStock(db, permiso, empresaId) {
+  const ajenos = await depositosAjenos(db, permiso, empresaId);
+  const real = {}, comp = {};
+  const m = await db.query(
+    'SELECT insumo_id, origen_deposito_id AS o, destino_deposito_id AS d, cantidad FROM movimientos WHERE empresa_id = $1',
+    [empresaId]);
+  for (const x of m.rows) {
+    const c = Number(x.cantidad) || 0;
+    if (x.d && !(ajenos && ajenos.has(x.d))) real[x.insumo_id] = (real[x.insumo_id] || 0) + c;
+    if (x.o && !(ajenos && ajenos.has(x.o))) real[x.insumo_id] = (real[x.insumo_id] || 0) - c;
+  }
+  const r = await db.query(
+    `SELECT d.lote_id, d.ha, l.insumo_id, l.deposito_id, l.dosis
+       FROM ordenes_trabajo o
+       JOIN ot_trabajos t       ON t.ot_id = o.id AND t.empresa_id = o.empresa_id
+       JOIN ot_destinos d       ON d.trabajo_id = t.id AND d.empresa_id = t.empresa_id
+       JOIN ot_destino_lineas l ON l.trabajo_id = d.trabajo_id AND l.empresa_id = d.empresa_id AND l.destino_id = d.id
+      WHERE o.empresa_id = $1 AND o.estado <> 'Cancelada'
+        AND d.estado_lote <> 'Aplicado' AND l.insumo_id IS NOT NULL`, [empresaId]);
+  for (const x of r.rows) {
+    if (x.deposito_id && ajenos && ajenos.has(x.deposito_id)) continue;
+    const esUN = String(x.lote_id || '').indexOf('UN:') === 0;
+    const cant = esUN ? (Number(x.dosis) || 0) : (Number(x.dosis) || 0) * (Number(x.ha) || 0);
+    if (cant > 0) comp[x.insumo_id] = (comp[x.insumo_id] || 0) + cant;
+  }
+  const redondeo = v => Math.round(v * 1e6) / 1e6;
+  const out = { real: {}, disp: {} };
+  const ids = new Set(Object.keys(real).concat(Object.keys(comp)));
+  for (const id of ids) { out.real[id] = redondeo(real[id] || 0); out.disp[id] = redondeo((real[id] || 0) - (comp[id] || 0)); }
+  return out;
+}
+
+// actividad_id → campo_id de las actividades de la empresa (para el filtro de campos)
+async function fitoCampoDeActividad(db, empresaId) {
+  const r = await db.query(
+    'SELECT a.id, l.campo_id FROM actividades a LEFT JOIN lotes l ON l.id = a.lote_id WHERE a.empresa_id = $1', [empresaId]);
+  const out = {};
+  for (const x of r.rows) out[x.id] = x.campo_id;
+  return out;
+}
+// Para lotes que ya no están en el Plan (actividad borrada): el campo sale del lote guardado.
+async function fitoCampoDeLote(db, empresaId) {
+  const r = await db.query('SELECT id, campo_id FROM lotes WHERE empresa_id = $1', [empresaId]);
+  const out = {};
+  for (const x of r.rows) out[x.id] = x.campo_id;
+  return out;
+}
+function fitoLoteVisible(permiso, campoAct, campoLote, row) {
+  const campo = campoAct[row.actividad_id] !== undefined ? campoAct[row.actividad_id] : campoLote[row.lote_id];
+  return campoHabilitado(permiso, campo);
+}
+
+app.get('/api/fito', async (req, res) => {
+  try {
+    const empresaId = req.query.empresaId;
+    const permiso = await permisoFito(req, res, empresaId, 'ver');
+    if (!permiso) return;
+    const q = (sql, p) => pool.query(sql, p || []);
+    const et = await q(
+      `SELECT e.id, e.nombre, e.orden, e.activo,
+              (SELECT count(*)::int FROM fito_recetas r WHERE r.etapa_id = e.id) +
+              (SELECT count(*)::int FROM fito_recetas_genericas g WHERE g.etapa_id = e.id) AS uso
+         FROM fito_etapas e ORDER BY e.orden, e.nombre`);
+    const gen = await q('SELECT id, nombre, etapa_id, obs, version FROM fito_recetas_genericas ORDER BY nombre');
+    const genL = await q('SELECT generica_id, insumo_id, insumo_nombre, dosis FROM fito_generica_lineas ORDER BY generica_id, orden');
+    const genC = await q('SELECT generica_id, tipo_actividad_id, nombre FROM fito_generica_cultivos ORDER BY generica_id, orden');
+    const genericas = gen.rows.map(g => ({
+      id: g.id, nombre: g.nombre, etapaId: g.etapa_id, obs: g.obs, version: g.version,
+      lineas: genL.rows.filter(l => l.generica_id === g.id).map(l => ({ insumoId: l.insumo_id, nombre: l.insumo_nombre, dosis: _fitoNum(l.dosis) })),
+      cultivos: genC.rows.filter(c => c.generica_id === g.id).map(c => ({ id: c.tipo_actividad_id, nombre: c.nombre }))
+    }));
+    const rec = await q('SELECT id, campania_id, nombre, etapa_id, obs, generica_id, version FROM fito_recetas WHERE empresa_id = $1 ORDER BY nombre', [empresaId]);
+    const recL = await q('SELECT receta_id, insumo_id, dosis FROM fito_receta_lineas WHERE empresa_id = $1 ORDER BY receta_id, orden', [empresaId]);
+    const recC = await q('SELECT receta_id, tipo_actividad_id FROM fito_receta_cultivos WHERE empresa_id = $1', [empresaId]);
+    const recetas = rec.rows.map(r => ({
+      id: r.id, campaniaId: r.campania_id, nombre: r.nombre, etapaId: r.etapa_id, obs: r.obs, version: r.version,
+      genericaId: r.generica_id || undefined,
+      lineas: recL.rows.filter(l => l.receta_id === r.id).map(l => ({ insumoId: l.insumo_id, dosis: _fitoNum(l.dosis) })),
+      cultivoIds: recC.rows.filter(c => c.receta_id === r.id).map(c => c.tipo_actividad_id)
+    }));
+    const pr = await q('SELECT * FROM fito_programaciones WHERE empresa_id = $1 ORDER BY campania_id, nombre, id', [empresaId]);
+    const prL = await q('SELECT prog_id, actividad_id, lote_id, ha_manual FROM fito_prog_lotes WHERE empresa_id = $1', [empresaId]);
+    const prE = await q('SELECT prog_id, etapa_id, receta_id FROM fito_prog_etapas WHERE empresa_id = $1', [empresaId]);
+    const campoAct = await fitoCampoDeActividad(pool, empresaId), campoLote = await fitoCampoDeLote(pool, empresaId);
+    const programaciones = pr.rows.map(p => {
+      const ls = prL.rows.filter(l => l.prog_id === p.id);
+      const vis = ls.filter(l => fitoLoteVisible(permiso, campoAct, campoLote, l));
+      const haLotes = {};
+      for (const l of vis) if (l.ha_manual !== null) haLotes[l.actividad_id] = Number(l.ha_manual);
+      const etapas = {};
+      for (const e of prE.rows) if (e.prog_id === p.id) etapas[e.etapa_id] = e.receta_id;
+      return {
+        id: p.id, campaniaId: p.campania_id, nombre: p.nombre, taId: p.tipo_actividad_id,
+        actIds: vis.map(l => l.actividad_id), haLotes, ha: _fitoNum(p.ha), haPlanRef: _fitoNum(p.ha_plan_ref),
+        etapas, eventual: p.eventual, sumar: p.sumar, version: p.version, lotesOcultos: ls.length - vis.length
+      };
+    });
+    const pre = await q('SELECT insumo_id, precio FROM fito_precios WHERE empresa_id = $1', [empresaId]);
+    const stk = await q('SELECT insumo_id, stock FROM fito_stock WHERE empresa_id = $1', [empresaId]);
+    const precios = {}, stock = {};
+    for (const x of pre.rows) precios[x.insumo_id] = Number(x.precio);
+    for (const x of stk.rows) stock[x.insumo_id] = Number(x.stock);
+    const st = await fitoStock(pool, permiso, empresaId);
+    res.json({
+      etapas: et.rows.map(e => ({ id: e.id, nombre: e.nombre, orden: e.orden, activo: e.activo, uso: e.uso })),
+      genericas, recetas, programaciones, precios, stock, stockReal: st.real, stockDisp: st.disp
+    });
+  } catch (err) {
+    console.error('/api/fito GET error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+});
+
+// Guardado en tanda, todo o nada.
+// body: { empresaId,
+//   recetas:        { upsert:[receta], borrar:[{id, version}] },
+//   programaciones: { upsert:[prog],   borrar:[{id, version}] },
+//   precios: { insumoId: precio|null },  stock: { insumoId: stock|null },
+//   etapas:    { upsert:[etapa],    borrar:[id] }             (solo admin_general)
+//   genericas: { upsert:[generica], borrar:[{id, version}] }  (solo admin_general) }
+// Respuesta: { ok, versiones: { recetas:{id:v}, programaciones:{id:v}, genericas:{id:v} } }
+app.post('/api/fito/guardar', async (req, res) => {
+  const b = req.body || {};
+  const empresaId = b.empresaId;
+  let client = null;
+  try {
+    const permiso = await permisoFito(req, res, empresaId, 'cargar');
+    if (!permiso) return;
+    const vacio = x => !x || (!(x.upsert || []).length && !(x.borrar || []).length);
+    // Borrar recetas y programaciones: nivel administrar (como en el tablero del cliente).
+    const borra = ((b.recetas || {}).borrar || []).length + ((b.programaciones || {}).borrar || []).length;
+    if (borra && !puedeEnHerramienta(permiso, FITO_HERR, 'administrar')) {
+      return res.status(403).json({ error: 'Borrar recetas o programaciones requiere nivel administrar.' });
+    }
+    if ((!vacio(b.etapas) || !vacio(b.genericas)) && !permiso.esAdminGeneral) {
+      return res.status(403).json({ error: 'Las etapas y las recetas genéricas las edita el administrador de Puntal.' });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const conflictos = [];
+    const versiones = { recetas: {}, programaciones: {}, genericas: {} };
+    // Chequeo de versión: null = registro nuevo; si existe y no coincide, choca.
+    async function chequear(tipo, tabla, id, version, nombre, conEmpresa) {
+      const r = await client.query(
+        `SELECT version, nombre FROM ${tabla} WHERE id = $1${conEmpresa ? ' AND empresa_id = $2' : ''} FOR UPDATE`,
+        conEmpresa ? [id, empresaId] : [id]);
+      if (!r.rows.length) {
+        if (version != null) conflictos.push({ tipo, id, nombre: nombre || '', motivo: 'la borró otro usuario' });
+        return 0;
+      }
+      if (Number(version) !== r.rows[0].version) {
+        conflictos.push({ tipo, id, nombre: r.rows[0].nombre || nombre || '', motivo: 'la modificó otro usuario' });
+        return -1;
+      }
+      return r.rows[0].version;
+    }
+
+    // ── Etapas (globales) ──
+    const et = b.etapas || {};
+    for (const e of et.upsert || []) {
+      const nombre = String(e.nombre || '').trim();
+      if (!e.id || !nombre) throw Object.assign(new Error('etapa'), { http: 400, msg: 'Falta el nombre de la etapa' });
+      await client.query(
+        `INSERT INTO fito_etapas (id, nombre, orden, activo) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (id) DO UPDATE SET nombre = $2, orden = $3, activo = $4`,
+        [e.id, nombre, Number(e.orden) || 0, e.activo !== false]);
+    }
+    for (const id of et.borrar || []) await client.query('DELETE FROM fito_etapas WHERE id = $1', [id]);
+
+    // ── Recetas genéricas (globales) ──
+    const ge = b.genericas || {};
+    for (const x of ge.borrar || []) {
+      if ((await chequear('genérica', 'fito_recetas_genericas', x.id, x.version, '', false)) > 0) {
+        await client.query('DELETE FROM fito_recetas_genericas WHERE id = $1', [x.id]);
+      }
+    }
+    for (const g of ge.upsert || []) {
+      const v = await chequear('genérica', 'fito_recetas_genericas', g.id, g.version, g.nombre, false);
+      if (v < 0) continue;
+      const nueva = v + 1;
+      await client.query(
+        `INSERT INTO fito_recetas_genericas (id, nombre, etapa_id, obs, version) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (id) DO UPDATE SET nombre = $2, etapa_id = $3, obs = $4, version = $5`,
+        [g.id, String(g.nombre || '').trim(), g.etapaId, g.obs || '', nueva]);
+      await client.query('DELETE FROM fito_generica_lineas WHERE generica_id = $1', [g.id]);
+      await client.query('DELETE FROM fito_generica_cultivos WHERE generica_id = $1', [g.id]);
+      let i = 0;
+      for (const l of g.lineas || []) {
+        await client.query('INSERT INTO fito_generica_lineas (generica_id, orden, insumo_id, insumo_nombre, dosis) VALUES ($1,$2,$3,$4,$5)',
+          [g.id, i++, l.insumoId || null, l.nombre || '', _fitoNum(l.dosis)]);
+      }
+      i = 0;
+      for (const c of g.cultivos || []) {
+        await client.query('INSERT INTO fito_generica_cultivos (generica_id, orden, tipo_actividad_id, nombre) VALUES ($1,$2,$3,$4)',
+          [g.id, i++, c.id || null, c.nombre || '']);
+      }
+      versiones.genericas[g.id] = nueva;
+    }
+
+    // ── Recetas (empresa + campaña) ──
+    const re = b.recetas || {};
+    for (const r of re.upsert || []) {
+      const v = await chequear('receta', 'fito_recetas', r.id, r.version, r.nombre, true);
+      if (v < 0) continue;
+      const nueva = v + 1;
+      await client.query(
+        `INSERT INTO fito_recetas (id, empresa_id, campania_id, nombre, etapa_id, obs, generica_id, version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (id, empresa_id) DO UPDATE SET campania_id = $3, nombre = $4, etapa_id = $5, obs = $6, generica_id = $7, version = $8`,
+        [r.id, empresaId, r.campaniaId, String(r.nombre || '').trim(), r.etapaId, r.obs || '', r.genericaId || null, nueva]);
+      await client.query('DELETE FROM fito_receta_lineas WHERE receta_id = $1 AND empresa_id = $2', [r.id, empresaId]);
+      await client.query('DELETE FROM fito_receta_cultivos WHERE receta_id = $1 AND empresa_id = $2', [r.id, empresaId]);
+      let i = 0;
+      for (const l of r.lineas || []) {
+        if (!l.insumoId) continue;
+        await client.query('INSERT INTO fito_receta_lineas (receta_id, empresa_id, orden, insumo_id, dosis) VALUES ($1,$2,$3,$4,$5)',
+          [r.id, empresaId, i++, l.insumoId, _fitoNum(l.dosis)]);
+      }
+      for (const c of Array.from(new Set(r.cultivoIds || []))) {
+        await client.query('INSERT INTO fito_receta_cultivos (receta_id, empresa_id, tipo_actividad_id) VALUES ($1,$2,$3)', [r.id, empresaId, c]);
+      }
+      versiones.recetas[r.id] = nueva;
+    }
+
+    // ── Programaciones (empresa + campaña) ──
+    const pg = b.programaciones || {};
+    const campoAct = await fitoCampoDeActividad(client, empresaId), campoLote = await fitoCampoDeLote(client, empresaId);
+    for (const p of pg.upsert || []) {
+      const v = await chequear('programación', 'fito_programaciones', p.id, p.version, p.nombre, true);
+      if (v < 0) continue;
+      const nueva = v + 1;
+      await client.query(
+        `INSERT INTO fito_programaciones (id, empresa_id, campania_id, nombre, tipo_actividad_id, ha, ha_plan_ref, eventual, sumar, version)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         ON CONFLICT (id, empresa_id) DO UPDATE SET campania_id = $3, nombre = $4, tipo_actividad_id = $5, ha = $6,
+                ha_plan_ref = $7, eventual = $8, sumar = $9, version = $10`,
+        [p.id, empresaId, p.campaniaId, p.nombre || '', p.taId || null, _fitoNum(p.ha), _fitoNum(p.haPlanRef),
+         !!p.eventual, p.sumar !== false, nueva]);
+      // Lotes: los de campos que el usuario no ve se conservan tal cual.
+      const prev = (await client.query('SELECT * FROM fito_prog_lotes WHERE prog_id = $1 AND empresa_id = $2', [p.id, empresaId])).rows;
+      const prevPorAct = {};
+      for (const l of prev) prevPorAct[l.actividad_id] = l;
+      await client.query(
+        'DELETE FROM fito_prog_lotes WHERE prog_id = $1 AND empresa_id = $2 AND actividad_id <> ALL($3::text[])',
+        [p.id, empresaId, prev.filter(l => !fitoLoteVisible(permiso, campoAct, campoLote, l)).map(l => l.actividad_id)]);
+      const haLotes = p.haLotes || {};
+      for (const actId of Array.from(new Set(p.actIds || []))) {
+        const anterior = prevPorAct[actId];
+        if (anterior && !fitoLoteVisible(permiso, campoAct, campoLote, anterior)) continue;
+        const a = (await client.query('SELECT lote_id, tipo_actividad_id, es_segunda FROM actividades WHERE id = $1 AND empresa_id = $2', [actId, empresaId])).rows[0];
+        const lote = a ? a.lote_id : (anterior ? anterior.lote_id : null);
+        if (a && !campoHabilitado(permiso, campoLote[a.lote_id])) continue; // lote de un campo sin permiso
+        await client.query(
+          `INSERT INTO fito_prog_lotes (prog_id, empresa_id, actividad_id, lote_id, tipo_actividad_id, es_segunda, ha_manual)
+           VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+          [p.id, empresaId, actId, lote, a ? a.tipo_actividad_id : (anterior ? anterior.tipo_actividad_id : null),
+           a ? a.es_segunda : (anterior ? anterior.es_segunda : false), _fitoNum(haLotes[actId])]);
+      }
+      await client.query('DELETE FROM fito_prog_etapas WHERE prog_id = $1 AND empresa_id = $2', [p.id, empresaId]);
+      const etp = p.etapas || {};
+      for (const k of Object.keys(etp)) {
+        if (!etp[k]) continue;
+        await client.query('INSERT INTO fito_prog_etapas (prog_id, empresa_id, etapa_id, receta_id) VALUES ($1,$2,$3,$4)', [p.id, empresaId, k, etp[k]]);
+      }
+      versiones.programaciones[p.id] = nueva;
+    }
+    for (const x of pg.borrar || []) {
+      if ((await chequear('programación', 'fito_programaciones', x.id, x.version, '', true)) > 0) {
+        const ocultos = (await client.query('SELECT * FROM fito_prog_lotes WHERE prog_id = $1 AND empresa_id = $2', [x.id, empresaId])).rows
+          .filter(l => !fitoLoteVisible(permiso, campoAct, campoLote, l));
+        if (ocultos.length) throw Object.assign(new Error('ocultos'), { http: 403, msg: 'No podés borrar la programación: tiene lotes de campos que tu usuario no tiene habilitados.' });
+        await client.query('DELETE FROM fito_programaciones WHERE id = $1 AND empresa_id = $2', [x.id, empresaId]);
+      }
+    }
+    // Recetas borradas al final: sus asignaciones en las programaciones se van en cascada.
+    for (const x of re.borrar || []) {
+      if ((await chequear('receta', 'fito_recetas', x.id, x.version, '', true)) > 0) {
+        await client.query('DELETE FROM fito_recetas WHERE id = $1 AND empresa_id = $2', [x.id, empresaId]);
+      }
+    }
+
+    // ── Precios de planificación y stock corregido (null = sacar) ──
+    for (const [ins, val] of Object.entries(b.precios || {})) {
+      const n = _fitoNum(val);
+      if (n === null) await client.query('DELETE FROM fito_precios WHERE empresa_id = $1 AND insumo_id = $2', [empresaId, ins]);
+      else {
+        if (n < 0) throw Object.assign(new Error('precio'), { http: 400, msg: 'El precio no puede ser negativo' });
+        await client.query(`INSERT INTO fito_precios (empresa_id, insumo_id, precio) VALUES ($1,$2,$3)
+                            ON CONFLICT (empresa_id, insumo_id) DO UPDATE SET precio = $3`, [empresaId, ins, n]);
+      }
+    }
+    for (const [ins, val] of Object.entries(b.stock || {})) {
+      const n = _fitoNum(val);
+      if (n === null) await client.query('DELETE FROM fito_stock WHERE empresa_id = $1 AND insumo_id = $2', [empresaId, ins]);
+      else await client.query(`INSERT INTO fito_stock (empresa_id, insumo_id, stock) VALUES ($1,$2,$3)
+                               ON CONFLICT (empresa_id, insumo_id) DO UPDATE SET stock = $3`, [empresaId, ins, n]);
+    }
+
+    if (conflictos.length) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        error: 'Otro usuario modificó lo mismo mientras editabas: ' +
+          conflictos.map(c => c.tipo + (c.nombre ? ' «' + c.nombre + '»' : '') + ' (' + c.motivo + ')').join(', ') +
+          '. No se guardó nada.',
+        conflictos
+      });
+    }
+    await client.query('COMMIT');
+    res.json({ ok: true, versiones });
+  } catch (err) {
+    if (client) { try { await client.query('ROLLBACK'); } catch (e) {} }
+    if (err.http) return res.status(err.http).json({ error: err.msg });
+    const fk = fkViolation(err); if (fk) return res.status(409).json({ error: fk });
+    const uq = uniqueViolation(err); if (uq) return res.status(409).json({ error: uq });
+    console.error('/api/fito/guardar POST error:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// Carga del Plan de Uso desde Excel: las actividades se borran y se vuelven a crear,
+// así que las programaciones de Fitosanitarios se re-vinculan solas por lote + cultivo
+// + 1ra/2da en la misma campaña. Devuelve { relinkeados, sinVinculo }.
+async function fitoRevincularPlan(db, empresaId) {
+  const u = await db.query(
+    `UPDATE fito_prog_lotes pl SET actividad_id = x.act_id
+       FROM (SELECT DISTINCT ON (pl2.prog_id, pl2.actividad_id) pl2.prog_id, pl2.actividad_id AS viejo, a.id AS act_id
+               FROM fito_prog_lotes pl2
+               JOIN fito_programaciones p ON p.id = pl2.prog_id AND p.empresa_id = pl2.empresa_id
+               JOIN actividades a ON a.empresa_id = pl2.empresa_id AND a.lote_id = pl2.lote_id
+                                 AND a.tipo_actividad_id = pl2.tipo_actividad_id AND a.campania_id = p.campania_id
+                                 AND a.es_segunda = pl2.es_segunda
+              WHERE pl2.empresa_id = $1
+                AND NOT EXISTS (SELECT 1 FROM actividades a2 WHERE a2.id = pl2.actividad_id AND a2.empresa_id = pl2.empresa_id)
+                AND NOT EXISTS (SELECT 1 FROM fito_prog_lotes pl3 WHERE pl3.prog_id = pl2.prog_id AND pl3.empresa_id = pl2.empresa_id AND pl3.actividad_id = a.id)
+              ORDER BY pl2.prog_id, pl2.actividad_id, a.id) x
+      WHERE pl.empresa_id = $1 AND pl.prog_id = x.prog_id AND pl.actividad_id = x.viejo`, [empresaId]);
+  const s = await db.query(
+    `SELECT count(*)::int AS n FROM fito_prog_lotes pl
+      WHERE pl.empresa_id = $1 AND NOT EXISTS (SELECT 1 FROM actividades a WHERE a.id = pl.actividad_id AND a.empresa_id = pl.empresa_id)`, [empresaId]);
+  return { relinkeados: u.rowCount, sinVinculo: s.rows[0].n };
+}
+// Aviso para la Revisión de la carga del Plan: cuántas programaciones hay vinculadas
+// y cuántos de sus lotes no siguen en el plan nuevo.
+async function fitoAvisoPlan(db, empresaId, salenIds) {
+  const r = await db.query(
+    `SELECT count(DISTINCT pl.prog_id)::int AS progs, count(*)::int AS lotes,
+            count(*) FILTER (WHERE pl.lote_id = ANY($2::text[]))::int AS salen
+       FROM fito_prog_lotes pl WHERE pl.empresa_id = $1`, [empresaId, salenIds]);
+  const x = r.rows[0];
+  if (!x.progs) return null;
+  return 'Requerimiento de Fitosanitarios: ' + x.progs + ' programación(es) toman la superficie de ' + x.lotes +
+    ' lote(s) del Plan de Uso. Al importar se vuelven a vincular solas con el mismo lote y cultivo del plan nuevo' +
+    (x.salen ? '; ' + x.salen + ' de esos lotes no siguen en el plan nuevo y van a quedar como «faltantes» (hay que revisarlas en la solapa Programación).' :
+      '; si en el plan nuevo un lote cambia de cultivo, en la programación va a quedar como «faltante» y hay que revisarla.');
+}
 
 app.listen(PORT, () => console.log(`PA API lista en puerto ${PORT}`));

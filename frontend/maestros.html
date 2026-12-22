@@ -842,6 +842,9 @@ tr.sec-head .sec-count{color:var(--muted);font-weight:600;letter-spacing:0;text-
       <div class="fld"><label>Unidad</label>
         <select id="i-unidad" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:13px"></select>
       </div>
+      <div class="fld"><label>Precio de referencia <span class="opt">(U$S por unidad, opcional)</span></label>
+        <input id="i-precioref" type="number" min="0" step="0.01" placeholder="—">
+      </div>
       <div class="fld full" id="fld-i-subcat" style="display:none"><label>Subcategoría</label>
         <select id="i-subcat" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:var(--sans);font-size:13px"></select>
       </div>
@@ -2269,7 +2272,7 @@ function toggleEiqOverride(){
 }
 function abrirModalIns(){
   editIns=null; document.getElementById('modal-ins-title').textContent='Nuevo insumo';
-  document.getElementById('i-nombre').value=''; padronSel=null; padronInfo(''); padronCerrar(); poblarSelectCategoria('SEM');
+  document.getElementById('i-precioref').value=''; document.getElementById('i-nombre').value=''; padronSel=null; padronInfo(''); padronCerrar(); poblarSelectCategoria('SEM');
   poblarSubcat(''); poblarSelectFormul('');
   poblarSelectUnidad('');
   filasPA=[]; renderFilasPA();
@@ -2285,6 +2288,7 @@ function editarIns(id){
     if(errLock){ marcarError(msgVista(),errLock.error||'No se pudo tomar el registro.'); return; }
     editIns=id; document.getElementById('modal-ins-title').textContent='Editar insumo';
     document.getElementById('i-nombre').value=x.nombre||''; padronCerrar();
+    document.getElementById('i-precioref').value=(x.precioRef!=null&&x.precioRef!=='')?x.precioRef:'';
     padronSel=x.padronRegistro?{registro:x.padronRegistro, nombre:x.nombre||''}:null;
     padronInfo(x.padronRegistro?'Del padrón SENASA · Reg. '+esc(x.padronRegistro)+'.':''); poblarSelectCategoria(x.tipo||'SEM');
     poblarSubcat(x.subcategoria||''); poblarSelectFormul(x.formulacionId||'');
@@ -2313,10 +2317,13 @@ function guardarIns(){
   var unidadId=document.getElementById('i-unidad').value||null;
   if(!unidadId){msgSet('msg-ins','Elegí la unidad del insumo.');return;}
   var sub=(catSel&&catSel.subcat)?(document.getElementById('i-subcat').value||null):null;
+  // Precio de referencia (U$S): lo usa Requerimiento de Fitosanitarios cuando no hay precio de planificación.
+  var prRaw=String(document.getElementById('i-precioref').value||'').trim(), precioRef=null;
+  if(prRaw!==''){ precioRef=Number(prRaw); if(!(precioRef>=0)){ msgSet('msg-ins','Precio de referencia inválido.'); return; } }
   if(catSel&&catSel.subcat&&!sub){msgSet('msg-ins','Elegí la subcategoría.');return;}
   var obj={id:editIns||uid(),empresaId:empresaId,activo:true,nombre:n,tipo:cod,subcategoria:sub,
     unidadId:unidadId,modoAccionId:null,formulacionId:null,bandaTox:'',activos:[],eiqTotal:null,eiqOverride:null,eiq:null,nutrientes:null,
-    padronRegistro:(padronSel && padronSel.nombre===n) ? padronSel.registro : null};   // N° de registro SENASA si vino del padrón
+    padronRegistro:(padronSel && padronSel.nombre===n) ? padronSel.registro : null, precioRef:precioRef};   // N° de registro SENASA si vino del padrón
   if(esFito(cod)){
     obj.formulacionId=document.getElementById('i-formul').value||null;
     obj.bandaTox=bandaSel;
