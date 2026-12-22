@@ -1610,6 +1610,7 @@ function importar(){
       }
       if(err){ fallo(err); return; }
       res.loteIdMap = (rp && rp.loteIdMap) || null;
+      res.fito = (rp && rp.fito) || null;
       res.escritos.lotes = pp.lotes.length; res.escritos.actividades = pp.actividades.length;
       registro();
     });
@@ -1622,7 +1623,10 @@ function pintarHecho(res, partes){
   var links = '';
   if(partes.plan) links += '<a class="btn btn-pri" href="tablero_uso_suelo.html">Abrir Plan de Uso del Suelo</a>';
   if(partes.reg) links += '<a class="btn btn-pri" href="tablero_insumos_ot.html">Abrir Labores e Insumos</a>';
-  byId('vista').insertAdjacentHTML('afterbegin', '<div class="hecho card" style="margin-bottom:12px;border-color:#A9BE8F;background:var(--green-l)"><div class="hecho-t">Listo: datos cargados en '+esc(nombreEmpresa(empresaId()))+'</div><div class="cuentas">'+cnt+'</div><div class="acciones" style="margin-top:4px">'+links+'</div></div>');
+  // Requerimiento de Fitosanitarios: programaciones re-vinculadas al plan nuevo (migración 035).
+  var fx = res.fito, fitoTxt = '';
+  if(fx && (fx.relinkeados || fx.sinVinculo)) fitoTxt = '<div class="lead" style="margin:4px 0 0">Requerimiento de Fitosanitarios: '+f(fx.relinkeados)+' lote(s) de las programaciones se volvieron a vincular con el plan nuevo'+(fx.sinVinculo ? '; <b>'+f(fx.sinVinculo)+' quedaron como «faltantes»</b>: revisalas en la solapa Programación' : '')+'.</div>';
+  byId('vista').insertAdjacentHTML('afterbegin', '<div class="hecho card" style="margin-bottom:12px;border-color:#A9BE8F;background:var(--green-l)"><div class="hecho-t">Listo: datos cargados en '+esc(nombreEmpresa(empresaId()))+'</div><div class="cuentas">'+cnt+'</div>'+fitoTxt+'<div class="acciones" style="margin-top:4px">'+links+'</div></div>');
   byId('btnImp').classList.add('oculto');
   byId('prog').textContent = '';
   byId('p4lead').textContent = 'Importación terminada. Si volvés a importar, se reemplaza de nuevo todo lo de esta empresa.';

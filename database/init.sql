@@ -1180,7 +1180,7 @@ INSERT INTO herramientas (id, nombre, descripcion, tipo, url, dominio, asignable
     ('ProgramaSiembra','Programa de Siembra y Fertilización','Programación de siembra por lote (partidas, densidad por ambiente, rangos de fecha, sembradoras) y de fertilización a partir del análisis de suelo. Necesidad de semilla e insumos.','propia','programa_siembra_fertilizacion.html','Planificación',true),
     ('tablero_hacienda',   'Tablero de Relaciones Ganaderas','Manejo ganadero y carga animal',                       'propia',  'tablero_hacienda.html',   'Ganadería',    true),
     ('tablero_labores',    'Precio de Labores y Fletes',     'Referencia de tarifas CATAC y labores por campaña',    'propia',  'tablero_labores.html',    'Operativo',    true),
-    ('Fitosanitarios',     'Fitosanitarios',                  'Registro y auditoría de aplicaciones fitosanitarias', 'propia',  'Fitosanitarios.html',     'Operativo',    true),
+    ('Fitosanitarios',     'Requerimiento de Fitosanitarios', 'Recetas, programación por etapa y necesidad de insumos fitosanitarios', 'propia',  'Fitosanitarios.html',     'Operativo',    true),
     ('exist_prod_ganadera','Existencia y Producción Ganadera','Existencias de hacienda por negocio, rodeo y categoría. Movimientos, conciliación de stock y seguimiento de cabezas y kilos.', 'propia', 'exist_prod_ganadera.html', 'Ganadería', true),
     ('tablero_financiero', 'Plan y Seguimiento Financiero',  'Presupuesto financiero de la empresa y seguimiento de lo real contra lo planificado: ingresos, egresos y saldos por período.', 'propia', 'tablero_financiero.html', 'Finanzas', true),
     ('lluvias_napa',       'Registro de Lluvias y Napa',     'Registro diario por pluviómetro de lluvia, profundidad de napa freática y adversidades (helada, granizo, viento). Acumulados por ventana y campaña, y comparación con el histórico de la zona.', 'propia', 'lluvias_napa.html', 'Clima', true),
@@ -2637,6 +2637,132 @@ CREATE TABLE pastoreo_pendientes (
 INSERT INTO cliente_herramientas (cliente_id, herramienta_id)
 SELECT c.id, 'registro_pastoreos' FROM clientes c
 ON CONFLICT DO NOTHING;
+-- =============================================================================
+-- REQUERIMIENTO DE FITOSANITARIOS (misma estructura que migrations/035_fitosanitarios.sql)
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS fito_etapas (
+    id      TEXT PRIMARY KEY,
+    nombre  TEXT NOT NULL,
+    orden   INTEGER NOT NULL DEFAULT 0,
+    activo  BOOLEAN NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_fito_etapas_nombre ON fito_etapas (lower(trim(nombre)));
+--
+CREATE TABLE IF NOT EXISTS fito_recetas_genericas (
+    id        TEXT PRIMARY KEY,
+    nombre    TEXT NOT NULL,
+    etapa_id  TEXT NOT NULL REFERENCES fito_etapas(id) ON DELETE RESTRICT,
+    obs       TEXT NOT NULL DEFAULT '',
+    version   INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS fito_generica_lineas (
+    generica_id    TEXT NOT NULL REFERENCES fito_recetas_genericas(id) ON DELETE CASCADE,
+    orden          INTEGER NOT NULL,
+    insumo_id      TEXT,
+    insumo_nombre  TEXT NOT NULL,
+    dosis          NUMERIC(14,4),
+    PRIMARY KEY (generica_id, orden)
+);
+CREATE TABLE IF NOT EXISTS fito_generica_cultivos (
+    generica_id        TEXT NOT NULL REFERENCES fito_recetas_genericas(id) ON DELETE CASCADE,
+    orden              INTEGER NOT NULL,
+    tipo_actividad_id  TEXT,
+    nombre             TEXT NOT NULL,
+    PRIMARY KEY (generica_id, orden)
+);
+--
+CREATE TABLE IF NOT EXISTS fito_recetas (
+    id           TEXT NOT NULL,
+    empresa_id   TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania_id  TEXT NOT NULL REFERENCES campanias(id) ON DELETE RESTRICT,
+    nombre       TEXT NOT NULL,
+    etapa_id     TEXT NOT NULL REFERENCES fito_etapas(id) ON DELETE RESTRICT,
+    obs          TEXT NOT NULL DEFAULT '',
+    generica_id  TEXT,
+    version      INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (id, empresa_id)
+);
+CREATE INDEX IF NOT EXISTS idx_fito_recetas_empresa ON fito_recetas (empresa_id, campania_id);
+CREATE TABLE IF NOT EXISTS fito_receta_lineas (
+    receta_id   TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL,
+    orden       INTEGER NOT NULL,
+    insumo_id   TEXT NOT NULL,
+    dosis       NUMERIC(14,4),
+    PRIMARY KEY (receta_id, empresa_id, orden),
+    FOREIGN KEY (receta_id, empresa_id) REFERENCES fito_recetas(id, empresa_id) ON DELETE CASCADE,
+    FOREIGN KEY (insumo_id, empresa_id) REFERENCES insumos(id, empresa_id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_fito_receta_lineas_insumo ON fito_receta_lineas (insumo_id, empresa_id);
+CREATE TABLE IF NOT EXISTS fito_receta_cultivos (
+    receta_id          TEXT NOT NULL,
+    empresa_id         TEXT NOT NULL,
+    tipo_actividad_id  TEXT NOT NULL,
+    PRIMARY KEY (receta_id, empresa_id, tipo_actividad_id),
+    FOREIGN KEY (receta_id, empresa_id) REFERENCES fito_recetas(id, empresa_id) ON DELETE CASCADE,
+    FOREIGN KEY (tipo_actividad_id, empresa_id) REFERENCES tipos_actividad(id, empresa_id) ON DELETE RESTRICT
+);
+--
+CREATE TABLE IF NOT EXISTS fito_programaciones (
+    id                 TEXT NOT NULL,
+    empresa_id         TEXT NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    campania_id        TEXT NOT NULL REFERENCES campanias(id) ON DELETE RESTRICT,
+    nombre             TEXT NOT NULL DEFAULT '',
+    tipo_actividad_id  TEXT,
+    ha                 NUMERIC(12,2),
+    ha_plan_ref        NUMERIC(12,2),
+    eventual           BOOLEAN NOT NULL DEFAULT false,
+    sumar              BOOLEAN NOT NULL DEFAULT true,
+    version            INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (id, empresa_id),
+    FOREIGN KEY (tipo_actividad_id, empresa_id) REFERENCES tipos_actividad(id, empresa_id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_fito_prog_empresa ON fito_programaciones (empresa_id, campania_id);
+CREATE TABLE IF NOT EXISTS fito_prog_lotes (
+    prog_id            TEXT NOT NULL,
+    empresa_id         TEXT NOT NULL,
+    actividad_id       TEXT NOT NULL,
+    lote_id            TEXT,
+    tipo_actividad_id  TEXT,
+    es_segunda         BOOLEAN NOT NULL DEFAULT false,
+    ha_manual          NUMERIC(12,2),
+    PRIMARY KEY (prog_id, empresa_id, actividad_id),
+    FOREIGN KEY (prog_id, empresa_id) REFERENCES fito_programaciones(id, empresa_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_fito_prog_lotes_lote ON fito_prog_lotes (empresa_id, lote_id);
+CREATE TABLE IF NOT EXISTS fito_prog_etapas (
+    prog_id     TEXT NOT NULL,
+    empresa_id  TEXT NOT NULL,
+    etapa_id    TEXT NOT NULL REFERENCES fito_etapas(id) ON DELETE CASCADE,
+    receta_id   TEXT NOT NULL,
+    PRIMARY KEY (prog_id, empresa_id, etapa_id),
+    FOREIGN KEY (prog_id, empresa_id) REFERENCES fito_programaciones(id, empresa_id) ON DELETE CASCADE,
+    FOREIGN KEY (receta_id, empresa_id) REFERENCES fito_recetas(id, empresa_id) ON DELETE CASCADE
+);
+--
+CREATE TABLE IF NOT EXISTS fito_precios (
+    empresa_id  TEXT NOT NULL,
+    insumo_id   TEXT NOT NULL,
+    precio      NUMERIC(14,4) NOT NULL CHECK (precio >= 0),
+    PRIMARY KEY (empresa_id, insumo_id),
+    FOREIGN KEY (insumo_id, empresa_id) REFERENCES insumos(id, empresa_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS fito_stock (
+    empresa_id  TEXT NOT NULL,
+    insumo_id   TEXT NOT NULL,
+    stock       NUMERIC(14,4) NOT NULL,
+    PRIMARY KEY (empresa_id, insumo_id),
+    FOREIGN KEY (insumo_id, empresa_id) REFERENCES insumos(id, empresa_id) ON DELETE CASCADE
+);
+-- Etapas iniciales del cliente
+INSERT INTO fito_etapas (id, nombre, orden) VALUES
+    ('et_0', 'Barbecho largo', 1),
+    ('et_1', 'Barbecho corto', 2),
+    ('et_2', 'Presiembra / Preemergencia', 3),
+    ('et_3', 'Posemergencia', 4),
+    ('et_4', 'Fungicidas / Insecticidas', 5)
+ON CONFLICT DO NOTHING;
+
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- MIGRACIONES (migración 031): una base nueva ya tiene todo lo de database/migrations.
@@ -2679,7 +2805,8 @@ INSERT INTO migrations (migration, batch) VALUES
     ('030_mantenimiento', 1),
     ('031_tabla_migrations', 1),
     ('032_programa_siembra_fertilizacion', 1),
-    ('033_registro_pastoreos', 1);
+    ('033_registro_pastoreos', 1),
+    ('035_fitosanitarios', 1);
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- FIN DEL SCRIPT
